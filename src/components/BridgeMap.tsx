@@ -1,6 +1,8 @@
-import { TOPICS, topicById, tr } from "../data/graph";
-import { useT } from "../i18n";
-import { levelOf, masteryPct } from "../lib/mastery";
+import { TOPICS, tr } from "../data/graph";
+import { gradeLabel, useT } from "../i18n";
+import { levelOf } from "../lib/mastery";
+import { useStore } from "../lib/store";
+import { PartTag, Stamp, Wires, type Edge, type PartState } from "./Fx";
 
 type Props = {
   theta: Record<string, number>;
@@ -9,104 +11,76 @@ type Props = {
   onPick?: (topicId: string) => void;
 };
 
-const COL_W = 210;
-const ROW_H = 78;
-const NODE_W = 182;
-const NODE_H = 46;
-const PAD = 16;
-
+/** The knowledge bridge: HTML part tags on a grid (ЕНТ topics at the top, foundations
+ *  at the bottom) plus an SVG connector layer. 2 columns below 960px, 3 above. */
 export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Props) {
   const { t, lang } = useT();
-  const pos = (id: string) => {
-    const tp = topicById(id);
-    return { x: PAD + tp.col * COL_W, y: PAD + tp.row * ROW_H };
-  };
-  const width = PAD * 2 + 4 * COL_W + NODE_W;
-  const height = PAD * 2 + 5 * ROW_H + NODE_H;
+  const closed = useStore((s) => s.closedGaps);
   const hl = new Set(highlight);
 
+  const stateOf = (id: string): PartState => {
+    if (closed.includes(id) && levelOf(theta[id]) !== "gap") return "closed";
+    if (rootGaps.includes(id) && !closed.includes(id)) return "root";
+    return levelOf(theta[id]);
+  };
+
+  const edges: Edge[] = TOPICS.flatMap((tp) =>
+    tp.prereqs.map((p) => {
+      const lo = stateOf(p);
+      const untested = theta[p] === undefined || theta[tp.id] === undefined;
+      return {
+        lo: p,
+        hi: tp.id,
+        broken: lo === "root" && (hl.size === 0 || hl.has(tp.id)),
+        dim: untested && lo !== "root",
+      };
+    })
+  );
+
   return (
-    <div className="bridge-scroll">
-      <svg className="bridge" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("mapTitle")}>
-        <defs>
-          <linearGradient id="flowGrad" x1="0" x2="1">
-            <stop offset="0" stopColor="var(--gap)" />
-            <stop offset="1" stopColor="var(--accent)" />
-          </linearGradient>
-          <filter id="nodeShadow" x="-20%" y="-30%" width="140%" height="170%">
-            <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#1b2330" floodOpacity="0.14" />
-          </filter>
-        </defs>
-        <g className="edges">
-          {TOPICS.flatMap((tp) =>
-            tp.prereqs.map((p) => {
-              const a = pos(p);
-              const b = pos(tp.id);
-              const x1 = a.x + NODE_W;
-              const y1 = a.y + NODE_H / 2;
-              const x2 = b.x;
-              const y2 = b.y + NODE_H / 2;
-              const mid = (x1 + x2) / 2;
-              const active = hl.has(p) && hl.has(tp.id);
-              const d = `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
-              return (
-                <g key={`${p}-${tp.id}`} style={{ ["--i" as string]: tp.col }}>
-                  <path d={d} className="edge" pathLength={1} />
-                  {active && <path d={d} className="edge-flow" />}
-                </g>
-              );
-            })
-          )}
-        </g>
+    <div className="wired">
+      <Wires edges={edges} />
+      <div className="bridge cols3" role={onPick ? undefined : "list"} aria-label={t("mapTitle")}>
         {TOPICS.map((tp) => {
-          const { x, y } = pos(tp.id);
-          const lvl = levelOf(theta[tp.id]);
-          const isRoot = rootGaps.includes(tp.id);
-          const m = theta[tp.id] === undefined ? null : masteryPct(theta[tp.id]);
-          return (
-            <g
+          const st = stateOf(tp.id);
+          const word = t(st === "now" || st === "socket" || st === "held" ? "lvl_unknown" : (`lvl_${st}` as const));
+          const sub = `${gradeLabel(tp.grade, lang)} · ${word}`;
+          const cell = { ["--r2" as string]: tp.r2, ["--c2" as string]: tp.c2, ["--r3" as string]: tp.r3, ["--c3" as string]: tp.c3 };
+          return [
+            <PartTag
               key={tp.id}
-              className={`node node-${lvl} ${isRoot ? "node-root" : ""} ${hl.has(tp.id) ? "node-hl" : ""} ${onPick ? "clickable" : ""}`}
-              transform={`translate(${x},${y})`}
-              onClick={() => onPick?.(tp.id)}
-              tabIndex={onPick ? 0 : -1}
-              role={onPick ? "button" : undefined}
-              aria-label={`${tr(tp.title, lang)}: ${t(`lvl_${lvl}` as const)}`}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onPick?.(tp.id);
-              }}
-            >
-              <g className="node-inner" style={{ ["--i" as string]: tp.col * 3 + tp.row }}>
-              {isRoot && <rect x={-6} y={-6} width={NODE_W + 12} height={NODE_H + 12} rx={16} className="root-halo" />}
-              <rect width={NODE_W} height={NODE_H} rx={12} className="node-box" />
-              <rect width={6} height={NODE_H - 16} x={0} y={8} rx={3} className="node-bar" />
-              <text x={12} y={19} className="node-title">
-                {tr(tp.title, lang).length > 23 ? tr(tp.title, lang).slice(0, 22) + "…" : tr(tp.title, lang)}
-              </text>
-              <text x={12} y={36} className="node-sub">
-                {tp.kind === "reading" ? "📖 " : ""}
-                {tp.grade} кл · {m === null ? t("lvl_unknown") : `${m}%`}
-              </text>
-              {isRoot && (
-                <g transform={`translate(${NODE_W - 50}, -10)`}>
-                  <rect width={56} height={20} rx={10} className="root-pill" />
-                  <text x={28} y={14} textAnchor="middle" className="root-pill-text">
-                    {t("rootMark")}
-                  </text>
-                </g>
-              )}
-              </g>
-            </g>
-          );
+              id={tp.id}
+              state={st}
+              sub={sub}
+              style={cell}
+              onPick={onPick ? () => onPick(tp.id) : undefined}
+              label={onPick ? `${tp.letter} ${tr(tp.title, lang)}: ${word}` : undefined}
+            />,
+            st === "closed" ? (
+              <div key={`${tp.id}-stamp`} className="stamp-slot" style={cell}>
+                <Stamp press={false} />
+              </div>
+            ) : null,
+          ];
         })}
-      </svg>
-      <div className="legend">
-        {(["gap", "shaky", "solid", "unknown"] as const).map((l) => (
-          <span key={l} className={`legend-item lg-${l}`}>
-            <i /> {t(`lvl_${l}`)}
-          </span>
-        ))}
       </div>
+    </div>
+  );
+}
+
+/** Five-state legend: mark + word, never colour alone. */
+export function Legend() {
+  const { t } = useT();
+  return (
+    <div className="legend">
+      {(["root", "gap", "shaky", "solid", "unknown"] as const).map((st) => (
+        <span key={st} className={`state ${st}`}>
+          <svg className="mk" aria-hidden="true">
+            <use href={`#m-${st}`} />
+          </svg>
+          <span>{t(`lvl_${st}`)}</span>
+        </span>
+      ))}
     </div>
   );
 }

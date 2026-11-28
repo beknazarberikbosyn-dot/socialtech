@@ -19,54 +19,95 @@ export function Start() {
   const upd = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="narrow">
-      <h1>{t("startTitle")}</h1>
-      <form
-        className="card form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setState({ profile: { ...form, createdAt: existing?.createdAt ?? new Date().toISOString() } });
-          nav("/diagnostic");
-        }}
-      >
-        <label>
-          {t("name")}
-          <input required value={form.name} onChange={(e) => upd("name", e.target.value)} autoComplete="given-name" />
-        </label>
-        <div className="form-row">
-          <label>
-            {t("grade")}
-            <select value={form.grade} onChange={(e) => upd("grade", Number(e.target.value))}>
-              {[7, 8, 9, 10, 11].map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-          </label>
-          <label>
-            {t("school")}
-            <input value={form.school} onChange={(e) => upd("school", e.target.value)} placeholder="Сарыкемер, СШ №2" />
-          </label>
-        </div>
-        <fieldset>
-          <legend>{t("goal")}</legend>
-          <div className="seg">
-            {([["ent", "goalEnt"], ["literacy", "goalLit"], ["review", "goalReview"]] as const).map(([g, k]) => (
-              <button type="button" key={g} className={form.goal === g ? "on" : ""} onClick={() => upd("goal", g)}>
-                {t(k)}
-              </button>
-            ))}
+    <section className="sheet" aria-labelledby="hstart">
+      <div className="wrap">
+        <div className="spread">
+          <div className="page-l act">
+            <div className="sheet-head">
+              <h1 id="hstart">{t("startTitle")}</h1>
+            </div>
+            <form
+              className="panel form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setState({ profile: { ...form, createdAt: existing?.createdAt ?? new Date().toISOString() } });
+                nav("/diagnostic");
+              }}
+            >
+              <label>
+                {t("name")}
+                <input required value={form.name} onChange={(e) => upd("name", e.target.value)} autoComplete="given-name" />
+              </label>
+              <div className="form-row">
+                <label>
+                  {t("grade")}
+                  <select value={form.grade} onChange={(e) => upd("grade", Number(e.target.value))}>
+                    {[7, 8, 9, 10, 11].map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("school")}
+                  <input value={form.school} onChange={(e) => upd("school", e.target.value)} placeholder="Сарыкемер, СШ №2" />
+                </label>
+              </div>
+              <fieldset>
+                <legend>{t("goal")}</legend>
+                <div className="seg">
+                  {([["ent", "goalEnt"], ["literacy", "goalLit"], ["review", "goalReview"]] as const).map(([g, k]) => (
+                    <button type="button" key={g} aria-pressed={form.goal === g} onClick={() => upd("goal", g)}>
+                      {t(k)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="form-row">
+                <label>
+                  <span>
+                    {t("targetScore")}: <b style={{ color: "var(--ink)" }}>{form.targetScore}</b>/50
+                  </span>
+                  <input type="range" min={5} max={50} value={form.targetScore} onChange={(e) => upd("targetScore", Number(e.target.value))} />
+                </label>
+                <label>
+                  {t("examDate")}
+                  <input type="date" value={form.examDate} onChange={(e) => upd("examDate", e.target.value)} />
+                </label>
+              </div>
+              <div className="btns">
+                <button className="btn btn-primary">{t("continue")}</button>
+              </div>
+            </form>
           </div>
-        </fieldset>
-        <div className="form-row">
-          <label>
-            {t("targetScore")}: <b>{form.targetScore}</b>/50
-            <input type="range" min={5} max={50} value={form.targetScore} onChange={(e) => upd("targetScore", Number(e.target.value))} />
-          </label>
-          <label>
-            {t("examDate")}
-            <input type="date" value={form.examDate} onChange={(e) => upd("examDate", e.target.value)} />
-          </label>
+          <div className="page-r">
+            <ol className="rail">
+              <li className="step">
+                <span className="num now">1</span>
+                <div className="panel flat">
+                  <p className="step-title">{t("startTitle")}</p>
+                  <p className="small">{t("finalShort")}</p>
+                </div>
+              </li>
+              <li className="step">
+                <span className="num">2</span>
+                <div className="panel flat">
+                  <p className="step-title">{t("how1t")}</p>
+                  <p className="small">{t("how1")}</p>
+                </div>
+              </li>
+              <li className="step">
+                <span className="num">3</span>
+                <div className="panel flat">
+                  <p className="step-title">{t("how2t")}</p>
+                  <p className="small">{t("how2")}</p>
+                </div>
+              </li>
+            </ol>
+          </div>
         </div>
-        <button className="btn btn-primary btn-lg">{t("continue")}</button>
-      </form>
-    </div>
+      </div>
+    </section>
   );
 }

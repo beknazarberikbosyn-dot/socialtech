@@ -1,85 +1,72 @@
 import { Link } from "react-router-dom";
 import { useT, type Key } from "../i18n";
 import { useStore } from "../lib/store";
-import { CountUp, Ornament } from "../components/Fx";
-import { prefersReducedMotion } from "../lib/fx";
+import { Pict, type PictName } from "../components/Fx";
 
 const HIGHLIGHT = { ru: "корень", kk: "түбірін", en: "root" } as const;
 
-const CONTEXTS: { icon: string; ru: string; kk: string; en: string }[] = [
-  { icon: "🚌", ru: "расписание автобуса", kk: "автобус кестесі", en: "bus timetable" },
-  { icon: "🌾", ru: "урожай пшеницы", kk: "бидай өнімі", en: "wheat harvest" },
-  { icon: "💡", ru: "тариф на свет", kk: "жарық тарифі", en: "electricity tariff" },
-  { icon: "🧺", ru: "цены на базаре", kk: "базардағы баға", en: "bazaar prices" },
-  { icon: "🥛", ru: "надой молока", kk: "сүт сауу", en: "milk yield" },
-  { icon: "🗺️", ru: "масштаб карты", kk: "карта масштабы", en: "map scale" },
-  { icon: "🧪", ru: "инструкция к удобрению", kk: "тыңайтқыш нұсқаулығы", en: "fertilizer label" },
-  { icon: "🏷️", ru: "скидка на куртку", kk: "күртеге жеңілдік", en: "jacket discount" },
-];
-
-function HeroArt() {
+/** Рис. 1 — the assembly that does not click: part A sits over an empty socket; her hand brings part B.
+ *  Inline port of final/svg/hero-assembly.svg; its <text> nodes take i18n strings. */
+function HeroAssembly() {
   const { t } = useT();
-  const calm = prefersReducedMotion();
-  const nodes = [
-    { x: 40, y: 196, c: "solid" }, { x: 112, y: 150, c: "gap" }, { x: 184, y: 122, c: "shaky" },
-    { x: 256, y: 112, c: "shaky" }, { x: 328, y: 122, c: "solid" }, { x: 400, y: 150, c: "solid" }, { x: 472, y: 196, c: "solid" },
-  ];
-  const arc = "M20 214 Q256 18 492 214";
   return (
-    <div className="hero-art tilt glow">
-      <svg viewBox="0 0 512 268" role="img" aria-label="Kópir bridge">
-        <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--sky-1)" />
-            <stop offset="0.65" stopColor="var(--sky-2)" />
-            <stop offset="1" stopColor="var(--sky-3)" />
-          </linearGradient>
-          <linearGradient id="arcGrad" x1="0" x2="1">
-            <stop offset="0" stopColor="#14b8a6" />
-            <stop offset="0.5" stopColor="#f59e0b" />
-            <stop offset="1" stopColor="#fb7185" />
-          </linearGradient>
-          <radialGradient id="sun">
-            <stop offset="0" stopColor="#fff7d6" />
-            <stop offset="0.6" stopColor="#fbbf24" />
-            <stop offset="1" stopColor="#fbbf24" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="512" height="268" fill="url(#sky)" />
-        <g className="par par-1">
-          <circle cx="380" cy="92" r="70" fill="url(#sun)" className="sun" />
+    <svg viewBox="0 0 460 330" role="img" aria-labelledby="fig1t">
+      <title id="fig1t">{t("fig1alt")}</title>
+      <g fontFamily="M PLUS 1p, sans-serif" fontWeight="700">
+        <g transform="translate(22 30)">
+          <path d="M0 0 H196 L208 12 V58 H0 Z" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
+          <circle cx="22" cy="29" r="12" fill="var(--ink)" />
+          <text x="22" y="34" textAnchor="middle" fontSize="14" fill="var(--paper)">A</text>
+          <text x="42" y="25" fontSize="15" fill="var(--ink)">{t("h_a1")}</text>
+          <text x="42" y="44" fontSize="15" fill="var(--ink)">{t("h_a2")}</text>
         </g>
-        <g className="par par-2">
-          <path d="M0 215 L70 160 L120 190 L190 128 L260 185 L320 150 L400 196 L470 155 L512 180 V300 H0Z" className="mtn mtn-far" />
+        <path d="M80 88 C79 104 81 116 80 130" fill="none" stroke="var(--blue)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M74 98 L80 88 L86 98" fill="none" stroke="var(--blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <g transform="translate(22 130)">
+          <path d="M0 0 H190 L200 10 V40 H0 Z" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
+          <use href="#m-gap" x="6" y="8" width="24" height="24" />
+          <text x="36" y="26" fontSize="14" fill="var(--ink)">{t("h_c")}</text>
         </g>
-        <g className="par par-3">
-          <path d="M0 238 C80 210 150 228 230 214 C320 198 400 230 512 212 V300 H0Z" className="mtn mtn-near" />
+        <path d="M80 170 C80 180 79 186 80 194" fill="none" stroke="var(--blue)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M80 232 C80 238 81 244 80 252" fill="none" stroke="var(--blue)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M70 200 L80 207 L74 210 L86 218 L82 211 L90 213" fill="none" stroke="var(--verm)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <g transform="translate(22 252)">
+          <path d="M0 0 H104 L114 10 V48 H0 Z" fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeDasharray="6 5" />
+          <circle cx="22" cy="24" r="12" fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeDasharray="3 3" />
+          <text x="22" y="29" textAnchor="middle" fontSize="14" fill="var(--ink-2)">B</text>
+          <text x="42" y="29" fontSize="14" fill="var(--ink-2)">{t("empty")}</text>
         </g>
-        <path d={arc} className="arc" pathLength={1} />
-        {nodes.map((n, i) => (
-          <g key={i} style={{ ["--i" as string]: i }}>
-            <line x1={n.x} y1={n.y} x2={n.x} y2={244} className="pillar" />
-            {i === 1 && (
-              <>
-                <circle cx={n.x} cy={n.y} r="16" className="ring" />
-                <circle cx={n.x} cy={n.y} r="16" className="ring ring-2" />
-              </>
-            )}
-            <circle cx={n.x} cy={n.y} r={i === 1 ? 14 : 10} className={`dot dot-${n.c}`} />
-          </g>
-        ))}
-        {!calm && (
-          <circle r="5" className="spark-dot-run">
-            <animateMotion dur="4.5s" repeatCount="indefinite" path={arc} keyPoints="1;0" keyTimes="0;1" calcMode="linear" />
-          </circle>
-        )}
-        <rect x="0" y="244" width="512" height="24" className="ground" />
-        <path d="M0 244 H512" className="ground-line" />
-      </svg>
-      <span className="float-chip chip-a">● {t("artRoot")}</span>
-      <span className="float-chip chip-b">θ = 0.62 → 0.81</span>
-      <span className="float-chip chip-c">★ {t("artScore")}</span>
-    </div>
+        <path d="M150 300 C146 306 142 308 136 308" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M143 302 L135 308 L144 313" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <g fill="none" stroke="var(--ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" transform="translate(40 0)">
+          <path d="M302.5 186.5 C318 176 352 176 372 186 C392 196 402 224 406 262 L408 330 H290 L292 262 C294 228 296 200 302.5 186.5 Z" fill="var(--blue)" stroke="none" transform="translate(2 2)" />
+          <path d="M300 184 C316 174 350 174 370 184 C390 194 400 222 404 260 L406 330" />
+          <path d="M300 184 C294 200 292 228 290 262 L288 330" />
+          <path d="M322 180 L336 204 L350 180" fill="var(--card)" />
+          <path d="M326 162 C326 170 326 174 324 180 M346 162 C346 170 346 174 348 180" />
+          <path d="M336 92 C356 92 368 108 367 128 C366 148 354 164 336 164 C318 164 306 148 305 128 C304 108 316 92 336 92 Z" fill="#FFFFFF" />
+          <path d="M304 132 C300 106 314 86 337 86 C360 86 374 104 370 134 C370 146 368 156 366 160 C362 140 360 124 352 112 C340 120 322 120 312 116 C308 128 307 146 306 160 C304 152 303 142 304 132 Z" fill="#1C2230" />
+          <circle cx="324" cy="136" r="1.6" fill="#1C2230" />
+          <circle cx="348" cy="136" r="1.6" fill="#1C2230" />
+          <path d="M330 151 C334 153 338 153 342 151" stroke="#1C2230" />
+        </g>
+        <path d="M341 190 C333 214 330 240 334 266 C336 276 346 278 352 270 L356 262 C350 250 348 236 350 214" fill="var(--blue)" stroke="var(--ink)" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M334 262 C328 258 324 256 321 252 L318 228 C326 232 334 240 340 250" fill="var(--blue)" stroke="var(--ink)" strokeWidth="2.4" strokeLinejoin="round" />
+        <g transform="translate(140 236) rotate(-7)">
+          <path d="M1.5 1.5 H126 L136 11.5 V49.5 H1.5 Z" fill="var(--yellow)" />
+          <path d="M0 0 H124 L134 10 V48 H0 Z" fill="none" stroke="#1C2230" strokeWidth="2" />
+          <circle cx="22" cy="24" r="12" fill="#1C2230" />
+          <text x="22" y="29" textAnchor="middle" fontSize="14" fill="#FFFFFF">B</text>
+          <text x="42" y="22" fontSize="15" fill="#1C2230">{t("h_b")}</text>
+          <text x="42" y="40" fontSize="13" fontWeight="400" fill="#1C2230">{t("h_g6")}</text>
+          <use href="#p-hold" x="120" y="-6" width="64" height="64" />
+        </g>
+        <g stroke="var(--ink)" strokeWidth="1.2" transform="translate(40 0)">
+          <circle cx="404" cy="16" r="5" fill="none" />
+          <path d="M396 16 H412 M404 8 V24" />
+        </g>
+      </g>
+    </svg>
   );
 }
 
@@ -88,125 +75,94 @@ function Title() {
   const title = t("heroTitle");
   const hl = HIGHLIGHT[lang];
   const i = title.indexOf(hl);
-  if (i < 0) return <h1>{title}</h1>;
+  if (i < 0) return <h1 id="h1">{title}</h1>;
   return (
-    <h1>
+    <h1 id="h1">
       {title.slice(0, i)}
-      <span className="hl">
-        {hl}
-        <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M3 14 C40 4 80 18 120 9 S180 6 197 11" pathLength={1} />
-        </svg>
-      </span>
+      <em>{hl}</em>
       {title.slice(i + hl.length)}
     </h1>
   );
 }
 
-const ICONS: Record<string, JSX.Element> = {
-  "01": <path d="M6 18 L12 6 L18 18 M9 13 H15" />,
-  "02": <path d="M5 7 H19 M5 12 H15 M5 17 H11 M17 15 L19 17 L23 13" />,
-  "03": <path d="M5 6 H19 V15 H11 L7 19 V15 H5 Z M9 10 H15" />,
-  "04": <path d="M5 5 H9 V9 H5Z M11 5 H15 V9 H11Z M17 5 H21 V9 H17Z M5 11 H9 V15 H5Z M11 11 H15 V15 H11Z M5 17 H9 V21 H5Z" />,
-};
-
 export function Landing() {
-  const { t, lang } = useT();
+  const { t, f } = useT();
   const hasProfile = useStore((s) => !!s.profile);
   const startTo = hasProfile ? "/diagnostic" : "/start";
-  const how: [string, Key, Key][] = [
-    ["01", "how1t", "how1"],
-    ["02", "how2t", "how2"],
-    ["03", "how3t", "how3"],
-    ["04", "how4t", "how4"],
+  const how: [PictName, Key, Key][] = [
+    ["pencil", "how1t", "how1"],
+    ["cal", "how2t", "how2"],
+    ["point", "how3t", "how3"],
+    ["sheet", "how4t", "how4"],
   ];
 
   return (
-    <div className="landing">
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="kicker">
-            <span className="live-dot" /> {t("heroKicker")}
-          </span>
-          <Title />
-          <p className="lead">{t("heroText")}</p>
-          <div className="row">
-            <Link to={startTo} className="btn btn-primary btn-lg btn-arrow">
-              {t("ctaDiag")} <span aria-hidden="true">→</span>
-            </Link>
-            <Link to={hasProfile ? "/plan" : "/start"} className="btn btn-ghost btn-lg">{t("ctaStart")}</Link>
-          </div>
-          <div className="trust">
-            <Ornament size={22} /> {t("heroTrust")} ·{" "}
-            <Link to="/teacher" className="link-quiet">{t("ctaTeacher")} →</Link>
-          </div>
-        </div>
-        <HeroArt />
-      </section>
-
-      <section className="stats" data-reveal>
-        <div className="stat tilt"><b><CountUp value={36} />%</b><span>{t("stat1")}</span></div>
-        <div className="stat tilt"><b><CountUp value={26} />%</b><span>{t("stat2")}</span></div>
-        <div className="stat tilt"><b><CountUp value={22} />–<CountUp value={37} /></b><span>{t("stat3")}</span></div>
-      </section>
-
-      <section className="marquee-wrap" data-reveal aria-label={t("marqueeTitle")}>
-        <p className="marquee-title">{t("marqueeTitle")}</p>
-        <div className="marquee">
-          <div className="marquee-track">
-            {[...CONTEXTS, ...CONTEXTS].map((c, i) => (
-              <span key={i} className="ctx-chip" aria-hidden={i >= CONTEXTS.length}>
-                <span className="ctx-icon">{c.icon}</span> {c[lang]}
-              </span>
-            ))}
+    <>
+      <section className="sheet hero" aria-labelledby="h1">
+        <div className="wrap">
+          <div className="spread">
+            <figure className="plate page-l">
+              <HeroAssembly />
+              <figcaption className="cap">
+                <b>{f("fig", { n: 1 })}</b> {t("fig1")}
+              </figcaption>
+            </figure>
+            <div className="page-r act">
+              <Title />
+              <p className="lead">{t("heroText")}</p>
+              <div className="btns">
+                <Link to={startTo} className="btn btn-primary">
+                  {t("ctaDiag")} <span aria-hidden="true">→</span>
+                </Link>
+                <Link to={hasProfile ? "/plan" : "/start"} className="btn">
+                  {t("ctaStart")}
+                </Link>
+              </div>
+              <p className="trust cap">
+                {t("heroTrust")} · {t("finalShort")} · <Link to="/teacher">{t("ctaTeacher")}</Link>
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section>
-        <h2 data-reveal>{t("howTitle")}</h2>
-        <div className="grid4">
-          {how.map(([n, a, b], i) => (
-            <article key={n} className={`card how tilt how-${n}`} data-reveal style={{ ["--i" as string]: i }}>
-              <span className="how-n">{n}</span>
-              <span className="how-icon">
-                <svg viewBox="0 0 26 26" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  {ICONS[n]}
-                </svg>
-              </span>
-              <h3>{t(a)}</h3>
-              <p className="muted">{t(b)}</p>
-            </article>
-          ))}
+      <section className="sheet how" aria-labelledby="hhow">
+        <div className="wrap">
+          <div className="sheet-head">
+            <span className="sheet-no">{f("sheet", { n: 1 })}</span>
+            <h2 id="hhow">{t("howTitle")}</h2>
+          </div>
+          <div className="spread">
+            <div className="page-l">
+              <ol className="rail">
+                {how.map(([pict, a, b], i) => (
+                  <li key={a} className="step">
+                    <span className="num">{i + 1}</span>
+                    <div className="panel">
+                      <Pict name={pict} className="pict" />
+                      <p className="step-title">{t(a)}</p>
+                      <p>{t(b)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="page-r">
+              <div className="panel flat">
+                <Pict name="plug" style={{ width: 56, height: 56, color: "var(--ink)" }} />
+                <h3>{t("offlineTitle")}</h3>
+                <p>{t("offlineText")}</p>
+                <p className="cap">{t("noPhoto")}</p>
+              </div>
+              <div className="btns" style={{ marginTop: 20 }}>
+                <Link to={startTo} className="btn btn-primary">
+                  {t("ctaDiag")} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
-
-      <section className="card offline-band glow" data-reveal>
-        <div className="offline-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="56" height="56">
-            <path className="wave w3" d="M6 18a26 26 0 0 1 36 0" />
-            <path className="wave w2" d="M12 25a17 17 0 0 1 24 0" />
-            <path className="wave w1" d="M18 32a8 8 0 0 1 12 0" />
-            <circle cx="24" cy="38" r="3" fill="currentColor" />
-            <line className="cross" x1="8" y1="8" x2="40" y2="42" pathLength={1} />
-          </svg>
-        </div>
-        <div>
-          <h2>{t("offlineTitle")}</h2>
-          <p className="muted">{t("offlineText")}</p>
-        </div>
-      </section>
-
-      <section className="final-cta" data-reveal>
-        <span className="final-orn"><Ornament size={120} /></span>
-        <div>
-          <h2>{t("finalTitle")}</h2>
-          <p>{t("finalText")}</p>
-        </div>
-        <Link to={startTo} className="btn btn-sun btn-lg btn-arrow">
-          {t("ctaDiag")} <span aria-hidden="true">→</span>
-        </Link>
-      </section>
-    </div>
+    </>
   );
 }

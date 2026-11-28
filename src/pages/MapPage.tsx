@@ -1,20 +1,79 @@
-import { useNavigate } from "react-router-dom";
-import { useT } from "../i18n";
+import { Link, useNavigate } from "react-router-dom";
+import { topicById } from "../data/graph";
+import { gradeLabel, useT } from "../i18n";
 import { useStore } from "../lib/store";
-import { BridgeMap } from "../components/BridgeMap";
+import { BridgeMap, Legend } from "../components/BridgeMap";
+import { useTopicName } from "../components/Fx";
 
 export function MapPage() {
-  const { t } = useT();
+  const { t, f, lang } = useT();
   const nav = useNavigate();
+  const name = useTopicName();
   const theta = useStore((s) => s.theta);
   const diag = useStore((s) => s.diagnostic);
+  const closed = useStore((s) => s.closedGaps);
+  const root = diag?.rootGaps.find((g) => !closed.includes(g));
   return (
-    <div className="stack">
-      <h1>{t("mapTitle")}</h1>
-      <p className="lead">{t("mapText")}</p>
-      <div className="card card-flush">
-        <BridgeMap theta={theta} rootGaps={diag?.rootGaps} highlight={diag?.chains.flat()} onPick={(id) => nav(`/practice/${id}`)} />
+    <section className="sheet" aria-labelledby="h3r">
+      <div className="wrap">
+        <div className="sheet-head">
+          <span className="sheet-no">{f("sheet", { n: 3 })}</span>
+          <h1 id="h3r">{t("mapTitle")}</h1>
+        </div>
+        <div className="spread wide">
+          <figure className="plate page-l">
+            <div className="side-rule cap">
+              <span>{t("sideTop")}</span>
+            </div>
+            <BridgeMap theta={theta} rootGaps={diag?.rootGaps} highlight={diag?.chains.flat()} onPick={(id) => nav(`/practice/${id}`)} />
+            <div className="side-rule cap" style={{ marginTop: 8, marginBottom: 0 }}>
+              <span>{t("sideBottom")}</span>
+            </div>
+            <figcaption className="cap">
+              <b>{f("fig", { n: 3 })}</b> {t("fig3")}
+            </figcaption>
+            <Legend />
+          </figure>
+          <div className="page-r act">
+            <ol className="rail">
+              {root ? (
+                <li className="step">
+                  <span className="num done">1</span>
+                  <div className="panel rootp">
+                    <div className="root-head">
+                      <svg style={{ width: 56, height: 56, flex: "none" }} aria-hidden="true">
+                        <use href="#m-root" />
+                      </svg>
+                      <div>
+                        <p className="cap">{t("rootGap")}</p>
+                        <p className="step-title">
+                          <span className="part" style={{ verticalAlign: 3 }}>{topicById(root).letter}</span> {name(root)} · {gradeLabel(topicById(root).grade, lang)}
+                        </p>
+                      </div>
+                    </div>
+                    <p>{f("rootFoundText", { l: topicById(root).letter })}</p>
+                  </div>
+                </li>
+              ) : null}
+              <li className="step">
+                <span className="num">{root ? 2 : 1}</span>
+                <div className="panel">
+                  <p className="step-title">{root ? t("fixFirst") : t("mapTitle")}</p>
+                  <p>{t("mapText")}</p>
+                  <div className="btns">
+                    {root ? (
+                      <Link to={`/practice/${root}`} className="btn btn-primary">{t("startFix")}</Link>
+                    ) : !diag ? (
+                      <Link to="/diagnostic" className="btn btn-primary">{t("ctaDiag")}</Link>
+                    ) : null}
+                    <Link to="/plan" className="btn">{t("seePlan")}</Link>
+                  </div>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

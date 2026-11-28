@@ -1,10 +1,9 @@
 import { useT } from "../i18n";
 import { setState, todayISO, useStore } from "../lib/store";
+import { Face, Pict } from "./Fx";
 
-const FACES = ["😣", "😕", "😐", "🙂", "😄"];
-
-export function WellbeingCheck() {
-  const { t } = useT();
+export function WellbeingCheck({ id }: { id?: string }) {
+  const { t, f } = useT();
   const today = useStore((s) => s.wellbeing.find((w) => w.date === todayISO()));
 
   const pick = (value: 1 | 2 | 3 | 4 | 5) =>
@@ -13,26 +12,23 @@ export function WellbeingCheck() {
     }));
 
   return (
-    <section className="card wellbeing" data-mood={today?.value ?? 0}>
-      <div>
-        <h3>{t("wbTitle")}</h3>
-        <p className="muted small">{t("wbNote")}</p>
-      </div>
+    <section className="wellbeing" id={id} aria-labelledby={id ? `${id}-h` : undefined}>
+      <h3 id={id ? `${id}-h` : undefined}>{t("wbTitle")}</h3>
+      <p className="small muted">{t("wbNote")}</p>
       <div className="faces" role="radiogroup" aria-label={t("wbTitle")}>
-        {FACES.map((f, i) => (
-          <button
-            key={i}
-            role="radio"
-            aria-checked={today?.value === i + 1}
-            className={`face ${today?.value === i + 1 ? "on" : ""}`}
-            onClick={() => pick((i + 1) as 1 | 2 | 3 | 4 | 5)}
-          >
-            <span className="face-emoji" aria-hidden="true">{f}</span>
-            <small>{i + 1}</small>
+        {([1, 2, 3, 4, 5] as const).map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={today?.value === n} aria-label={f("faceOf", { n })} className="face" onClick={() => pick(n)}>
+            <Face n={n} />
+            {n}
           </button>
         ))}
       </div>
-      {today && today.value <= 2 && <p className="note-soft">{t("wbLow")}</p>}
+      {today && today.value <= 2 && (
+        <div className="lowday fade">
+          <Pict name="rest" style={{ color: "var(--ink)" }} />
+          <p>{t("wbLow")}</p>
+        </div>
+      )}
     </section>
   );
 }
