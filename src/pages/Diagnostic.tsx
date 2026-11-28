@@ -59,14 +59,14 @@ export function Diagnostic() {
           <p className="card">{t("diagNoGaps")}</p>
         ) : (
           <div className="grid2">
-            {saved.chains.map((chain) => (
-              <article key={chain[0]} className="card root-card">
+            {saved.chains.map((chain, i) => (
+              <article key={chain[0]} className="card root-card tilt" data-reveal style={{ ["--i" as string]: i }}>
                 <span className="tag tag-gap">{t("rootGap")}</span>
                 <h3>{tr(topicById(chain[0]).title, lang)}</h3>
                 <p className="muted small">{t("chain")}:</p>
                 <ol className="chain">
-                  {chain.map((id) => (
-                    <li key={id} className={id === chain[0] ? "chain-root" : ""}>
+                  {chain.map((id, k) => (
+                    <li key={id} className={id === chain[0] ? "chain-root" : ""} style={{ ["--k" as string]: chain.length - k }}>
                       {tr(topicById(id).title, lang)} <small>{topicById(id).grade} кл</small>
                     </li>
                   ))}
@@ -103,7 +103,7 @@ export function Diagnostic() {
         <span className="muted">{t("question")} {ds.asked + 1}</span>
         <div className="bar"><i style={{ width: `${progress}%` }} /></div>
       </div>
-      <div className="topic-line">
+      <div className="topic-line" key={step.topicId}>
         {step.parent && <span className="going-down">↓ {t("diagGoingDown")}</span>}
         <strong>{tr(topicById(step.topicId).title, lang)}</strong>
         <small className="muted"> · {topicById(step.topicId).grade} кл</small>

@@ -5,6 +5,7 @@ import { levelOf, masteryPct } from "../lib/mastery";
 import { daysUntil } from "../lib/plan";
 import { resetAll, useStore } from "../lib/store";
 import { WellbeingCheck } from "../components/WellbeingCheck";
+import { CountUp } from "../components/Fx";
 
 function streakOf(dates: string[]) {
   const set = new Set(dates.map((d) => d.slice(0, 10)));
@@ -42,10 +43,10 @@ export function Dashboard() {
         {t("meTitle")} · <span className="accent">{s.profile.name}</span>
       </h1>
       <div className="kpis">
-        <div className="kpi"><b>{left ?? "—"}</b><span>{t("daysLeft")}</span></div>
-        <div className="kpi"><b>{streak}</b><span>🔥 {t("streak")}</span></div>
-        <div className="kpi"><b>{solved}</b><span>{t("solved")}</span></div>
-        <div className="kpi"><b>{s.profile.targetScore}</b><span>{t("targetScore")}</span></div>
+        <div className="kpi tilt k1" data-reveal style={{ ["--i" as string]: 0 }}><span className="kpi-ico">⏳</span><b>{left === null ? "—" : <CountUp value={left} />}</b><span>{t("daysLeft")}</span></div>
+        <div className="kpi tilt k2" data-reveal style={{ ["--i" as string]: 1 }}><span className="kpi-ico flame">🔥</span><b><CountUp value={streak} /></b><span>{t("streak")}</span></div>
+        <div className="kpi tilt k3" data-reveal style={{ ["--i" as string]: 2 }}><span className="kpi-ico">✓</span><b><CountUp value={solved} /></b><span>{t("solved")}</span></div>
+        <div className="kpi tilt k4" data-reveal style={{ ["--i" as string]: 3 }}><span className="kpi-ico">🎯</span><b><CountUp value={s.profile.targetScore} /></b><span>{t("targetScore")}</span></div>
       </div>
 
       <div className="grid2">
@@ -55,10 +56,10 @@ export function Dashboard() {
             <p className="muted">{t("needDiag")}</p>
           ) : (
             <ul className="progress-list">
-              {tested.map((tp) => {
+              {tested.map((tp, i) => {
                 const m = masteryPct(s.theta[tp.id]);
                 return (
-                  <li key={tp.id}>
+                  <li key={tp.id} data-reveal style={{ ["--i" as string]: i }}>
                     <Link to={`/practice/${tp.id}`}>{tr(tp.title, lang)}</Link>
                     <div className={`bar bar-${levelOf(s.theta[tp.id])}`}><i style={{ width: `${m}%` }} /></div>
                     <small>{m}%</small>
@@ -86,7 +87,7 @@ export function Dashboard() {
           <section className="card">
             <h3>{t("classGoal")}</h3>
             <div className="bar bar-goal"><i style={{ width: `${(classClosed / 50) * 100}%` }} /></div>
-            <p className="muted small">{classClosed} / 50</p>
+            <p className="muted small"><CountUp value={classClosed} /> / 50</p>
           </section>
           <WellbeingCheck />
         </div>

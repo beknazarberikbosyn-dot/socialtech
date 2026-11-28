@@ -28,6 +28,15 @@ export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Prop
   return (
     <div className="bridge-scroll">
       <svg className="bridge" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("mapTitle")}>
+        <defs>
+          <linearGradient id="flowGrad" x1="0" x2="1">
+            <stop offset="0" stopColor="var(--gap)" />
+            <stop offset="1" stopColor="var(--accent)" />
+          </linearGradient>
+          <filter id="nodeShadow" x="-20%" y="-30%" width="140%" height="170%">
+            <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#1b2330" floodOpacity="0.14" />
+          </filter>
+        </defs>
         <g className="edges">
           {TOPICS.flatMap((tp) =>
             tp.prereqs.map((p) => {
@@ -39,12 +48,12 @@ export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Prop
               const y2 = b.y + NODE_H / 2;
               const mid = (x1 + x2) / 2;
               const active = hl.has(p) && hl.has(tp.id);
+              const d = `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
               return (
-                <path
-                  key={`${p}-${tp.id}`}
-                  d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`}
-                  className={active ? "edge edge-active" : "edge"}
-                />
+                <g key={`${p}-${tp.id}`} style={{ ["--i" as string]: tp.col }}>
+                  <path d={d} className="edge" pathLength={1} />
+                  {active && <path d={d} className="edge-flow" />}
+                </g>
               );
             })
           )}
@@ -67,7 +76,10 @@ export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Prop
                 if (e.key === "Enter") onPick?.(tp.id);
               }}
             >
-              <rect width={NODE_W} height={NODE_H} rx={12} />
+              <g className="node-inner" style={{ ["--i" as string]: tp.col * 3 + tp.row }}>
+              {isRoot && <rect x={-6} y={-6} width={NODE_W + 12} height={NODE_H + 12} rx={16} className="root-halo" />}
+              <rect width={NODE_W} height={NODE_H} rx={12} className="node-box" />
+              <rect width={6} height={NODE_H - 16} x={0} y={8} rx={3} className="node-bar" />
               <text x={12} y={19} className="node-title">
                 {tr(tp.title, lang).length > 23 ? tr(tp.title, lang).slice(0, 22) + "…" : tr(tp.title, lang)}
               </text>
@@ -83,6 +95,7 @@ export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Prop
                   </text>
                 </g>
               )}
+              </g>
             </g>
           );
         })}

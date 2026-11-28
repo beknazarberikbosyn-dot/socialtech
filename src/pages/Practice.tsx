@@ -7,6 +7,7 @@ import { setState, uid, useStore } from "../lib/store";
 import { allTasks } from "../lib/tasks";
 import { askTutor, type TutorReply } from "../lib/tutor";
 import { TaskCard } from "../components/TaskCard";
+import { Dots } from "../components/Fx";
 
 function pickTask(pool: Task[], theta: number, done: Set<string>): Task | undefined {
   const fresh = pool.filter((t) => !done.has(t.id));
@@ -109,12 +110,12 @@ export function Practice() {
 
       {task && (
         <aside className="practice-side stack">
-          <div className="card">
+          <div className="card mastery-card">
             <div className="mastery-head">
               <span className="muted small">{t("mastery")}</span>
               <b>{m}%</b>
             </div>
-            <div className="bar"><i style={{ width: `${m}%` }} /></div>
+            <div className={`bar bar-${m < 45 ? "gap" : m < 70 ? "shaky" : "solid"}`}><i style={{ width: `${m}%` }} /></div>
           </div>
 
           <div className="card">
@@ -134,9 +135,10 @@ export function Practice() {
                 ✦ {t("askAi")}
               </button>
             </div>
-            {thinking && <p className="muted small">{t("aiThinking")}</p>}
+            {thinking && <p className="muted small thinking"><Dots /> {t("aiThinking")}</p>}
             {tutor && (
-              <div className="tutor-bubble">
+              <div className="tutor-bubble" key={tutor.text}>
+                <span className="tutor-ava" aria-hidden="true">✦</span>
                 <p>{tutor.text}</p>
               </div>
             )}

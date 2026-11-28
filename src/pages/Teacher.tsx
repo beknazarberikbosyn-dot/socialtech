@@ -19,7 +19,7 @@ function Sparkline({ data }: { data: { day: string; avg: number }[] }) {
     <svg viewBox={`0 0 ${w} ${h}`} className="spark" role="img" aria-label={`avg ${last.avg}`}>
       <line x1="10" x2={w - 10} y1={h - 10 - ((3 - min) / (max - min)) * (h - 20)} y2={h - 10 - ((3 - min) / (max - min)) * (h - 20)} className="spark-mid" />
       <path d={`${path} L${pts[pts.length - 1][0]},${h - 10} L${pts[0][0]},${h - 10} Z`} className="spark-area" />
-      <path d={path} className="spark-line" />
+      <path d={path} className="spark-line" pathLength={1} />
       <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="4" className="spark-dot" />
       <text x={10} y={12} className="spark-label">{data[0].day}</text>
       <text x={w - 10} y={12} textAnchor="end" className="spark-label">{last.day} · {last.avg.toFixed(1)}</text>
@@ -62,7 +62,7 @@ export function Teacher() {
       <p className="lead">{t("teacherText")}</p>
 
       {tip && (
-        <section className="card tip">
+        <section className="card tip glow" data-reveal>
           <span className="tag tag-accent">{t("weekTip")}</span>
           <p>{tip}</p>
         </section>
@@ -83,16 +83,16 @@ export function Teacher() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {rows.map((r, ri) => {
                 const roots = new Set(rootGapsOf(r.theta, isGap));
                 return (
-                  <tr key={r.id} className={r.id === "me" ? "me" : ""}>
+                  <tr key={r.id} className={r.id === "me" ? "me" : ""} style={{ ["--r" as string]: ri }}>
                     <th>{r.name}</th>
-                    {TOPICS.map((tp) => {
+                    {TOPICS.map((tp, ci) => {
                       const v = r.theta[tp.id];
                       const lvl = levelOf(v);
                       return (
-                        <td key={tp.id} className={`h-${lvl} ${roots.has(tp.id) ? "h-root" : ""}`} title={v === undefined ? "" : `${masteryPct(v)}%`}>
+                        <td key={tp.id} style={{ ["--c" as string]: ci }} className={`h-${lvl} ${roots.has(tp.id) ? "h-root" : ""}`} title={v === undefined ? "" : `${masteryPct(v)}%`}>
                           {roots.has(tp.id) ? "●" : ""}
                         </td>
                       );
@@ -109,8 +109,8 @@ export function Teacher() {
         <section className="card">
           <h3>{t("rootFreq")}</h3>
           <ul className="freq">
-            {freq.slice(0, 6).map(([id, n]) => (
-              <li key={id}>
+            {freq.slice(0, 6).map(([id, n], i) => (
+              <li key={id} data-reveal style={{ ["--i" as string]: i }}>
                 <span>{tr(topicById(id).title, lang)}</span>
                 <div className="bar bar-gap"><i style={{ width: `${(n / rows.length) * 100}%` }} /></div>
                 <b>{n}</b>

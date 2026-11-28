@@ -4,6 +4,7 @@ import { useT } from "../i18n";
 import { buildPlan, daysUntil } from "../lib/plan";
 import { todayISO, useStore } from "../lib/store";
 import { WellbeingCheck } from "../components/WellbeingCheck";
+import { CountUp } from "../components/Fx";
 
 export function PlanPage() {
   const { t, lang } = useT();
@@ -32,18 +33,18 @@ export function PlanPage() {
           <p className="lead">{t("planText")}</p>
         </div>
         {left !== null && (
-          <div className="countdown">
-            <b>{left}</b>
+          <div className="countdown tilt">
+            <b><CountUp value={left} /></b>
             <span>{t("daysLeft")}</span>
           </div>
         )}
       </div>
       <WellbeingCheck />
       <div className="plan-grid">
-        {plan.map((day) => {
+        {plan.map((day, idx) => {
           const isToday = day.date === todayISO();
           return (
-            <article key={day.date} className={`card day ${isToday ? "day-today" : ""} ${day.light ? "day-light" : ""}`}>
+            <article key={day.date} data-reveal style={{ ["--i" as string]: idx % 5 }} className={`card day ${isToday ? "day-today" : ""} ${day.light ? "day-light" : ""}`}>
               <header>
                 <span>{isToday ? t("today") : fmt(day.date)}</span>
                 {day.light && <span className="tag tag-soft">{t("lightDay")}</span>}

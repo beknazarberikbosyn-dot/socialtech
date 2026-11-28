@@ -13,7 +13,7 @@ export function WellbeingCheck() {
     }));
 
   return (
-    <section className="card wellbeing">
+    <section className="card wellbeing" data-mood={today?.value ?? 0}>
       <div>
         <h3>{t("wbTitle")}</h3>
         <p className="muted small">{t("wbNote")}</p>
@@ -27,7 +27,7 @@ export function WellbeingCheck() {
             className={`face ${today?.value === i + 1 ? "on" : ""}`}
             onClick={() => pick((i + 1) as 1 | 2 | 3 | 4 | 5)}
           >
-            <span aria-hidden="true">{f}</span>
+            <span className="face-emoji" aria-hidden="true">{f}</span>
             <small>{i + 1}</small>
           </button>
         ))}

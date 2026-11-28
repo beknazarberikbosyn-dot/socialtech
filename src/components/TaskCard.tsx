@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tr, type Task } from "../data/graph";
 import { useT } from "../i18n";
 import { isCorrect } from "../lib/tasks";
+import { confetti } from "../lib/fx";
 
 type Props = {
   task: Task;
@@ -24,6 +25,7 @@ export function TaskCard({ task, onResult, allowSkip, locked, footer }: Props) {
   const { t, lang } = useT();
   const [value, setValue] = useState("");
   const [verdict, setVerdict] = useState<null | boolean>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setValue("");
@@ -35,11 +37,15 @@ export function TaskCard({ task, onResult, allowSkip, locked, footer }: Props) {
     if (verdict !== null || raw === "") return;
     const ok = isCorrect(task, raw);
     setVerdict(ok);
+    if (ok && ref.current) {
+      const r = ref.current.getBoundingClientRect();
+      confetti(r.left + r.width / 2, r.top + r.height * 0.45);
+    }
     onResult(ok, raw);
   };
 
   return (
-    <div className={`task ${verdict === true ? "is-right" : verdict === false ? "is-wrong" : ""}`}>
+    <div ref={ref} className={`task glow ${verdict === true ? "is-right" : verdict === false ? "is-wrong" : ""}`}>
       <div className="task-head">
         {task.pisa && <span className="tag tag-pisa">{t("pisaTag")}</span>}
         <button className="icon-btn" onClick={() => speak(text, lang)} aria-label={t("listen")} title={t("listen")}>
@@ -101,6 +107,7 @@ export function TaskCard({ task, onResult, allowSkip, locked, footer }: Props) {
 
       {verdict !== null && (
         <div className={`verdict ${verdict ? "ok" : "bad"}`} role="status">
+          <span className="verdict-icon" aria-hidden="true">{verdict ? "✓" : "↺"}</span>
           <strong>{verdict ? t("correct") : t("wrong")}</strong>
           {verdict && <span> {tr(task.explanation, lang)}</span>}
         </div>
