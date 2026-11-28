@@ -63,7 +63,7 @@ export function Layout() {
     <div className="app">
       <header className="topbar">
         <NavLink to="/" className="brand" aria-label="Kópir">
-          <img src="/icon.svg" alt="" width={30} height={30} />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
           <span>Kópir</span>
         </NavLink>
         <nav className="nav">

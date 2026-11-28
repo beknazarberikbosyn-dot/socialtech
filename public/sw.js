@@ -1,6 +1,8 @@
 // Kópir service worker: app shell + runtime cache so diagnostics, plan and hints work offline.
 const CACHE = "kopir-v1";
-const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+// Paths are relative to the SW scope, so the app works at "/" (Vercel) and "/socialtech/" (GitHub Pages).
+const BASE = new URL(self.registration.scope).pathname;
+const SHELL = ["", "index.html", "manifest.webmanifest", "icon.svg"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
@@ -18,7 +20,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) return; // live AI + sync are network-only
+  if (url.pathname.startsWith(BASE + "api/")) return; // live AI + sync are network-only
 
   // SPA navigation: network first, fall back to cached shell.
   if (req.mode === "navigate") {
@@ -26,10 +28,10 @@ self.addEventListener("fetch", (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          caches.open(CACHE).then((c) => c.put(BASE + "index.html", copy));
           return res;
         })
-        .catch(() => caches.match("/index.html"))
+        .catch(() => caches.match(BASE + "index.html"))
     );
     return;
   }
