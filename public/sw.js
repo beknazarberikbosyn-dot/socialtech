@@ -1,11 +1,20 @@
 // Kópir service worker: app shell + runtime cache so diagnostics, plan and hints work offline.
-const CACHE = "kopir-v1";
+const CACHE = "kopir-v2";
 // Paths are relative to the SW scope, so the app works at "/" (Vercel) and "/socialtech/" (GitHub Pages).
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = ["", "index.html", "manifest.webmanifest", "icon.svg"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  // The first page load happens before this worker is in control, so its JS and CSS are
+  // added here: the app then works offline after a single visit.
+  event.waitUntil(
+    caches.open(CACHE).then(async (c) => {
+      await c.addAll(SHELL);
+      const html = await (await c.match(BASE + "index.html")).text();
+      const files = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => new URL(m[1], self.location.origin)).filter((u) => u.origin === self.location.origin);
+      await c.addAll(files.map((u) => u.pathname));
+    })
+  );
   self.skipWaiting();
 });
 

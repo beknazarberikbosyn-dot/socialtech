@@ -271,8 +271,6 @@ p{margin:0}
 .tag{font:700 13px/18px var(--body);border:1.5px solid var(--ink);border-radius:3px;padding:0 6px;white-space:nowrap}
 .tag.light{background:var(--yellow-tint)}
 .tag.new{background:var(--blue-tint)}
-.fbpart{position:relative;margin-top:12px;max-width:170px}
-.fbpart .stamp{right:-44px;top:-12px;width:68px;height:68px}
 .pfig{display:grid;grid-template-columns:minmax(0,1fr);row-gap:56px;max-width:300px}
 @media (min-width:960px){.phone-only{display:none}}
 .stamp-slot{position:relative;justify-self:end;align-self:start;width:0;height:0;z-index:3}
@@ -439,3 +437,40 @@ p{margin:0}
 .chain+.chain{margin-top:8px;padding-top:4px;border-top:1.5px solid var(--ink-2)}
 .top nav.wrap{display:block}
 .bridge>.pt.unknown{background:var(--paper)}
+
+/* ── evidence states, checks, plan facts, classes ─────────────── */
+.states{list-style:none;margin:0;padding:0}
+.states li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-top:1px dotted var(--ink-2);font-size:15px;line-height:20px}
+.checks{width:100%;border-collapse:collapse;font-size:15px;line-height:20px}
+.checks th{text-align:left;font-weight:400;padding:6px 6px 6px 0}
+.checks thead th,.checks td{font-weight:700;text-align:right;padding:6px 0 6px 8px;font-variant-numeric:tabular-nums}
+.checks tbody tr{border-top:1px dotted var(--ink-2)}
+.facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px;line-height:22px}
+.facts dt{color:var(--ink-2)}
+.facts dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.later{margin-top:16px}
+.later summary{cursor:pointer;font:700 15px/22px var(--body);min-height:32px;padding:5px 0}
+.later ol{list-style:none;margin:6px 0 0;padding:0}
+.later ol li{display:flex;flex-direction:column;padding:8px 0;border-top:1px dotted var(--ink-2);font-size:15px;line-height:22px}
+.hw,.groups,.weekly{list-style:none;margin:10px 0 0;padding:0}
+.week .it{flex-wrap:nowrap;align-items:flex-start}
+.week .it .what{flex:1 1 0;min-width:0}
+.week .it .when{flex:none;text-align:right}
+.week .it .when small{display:block}
+.hw li,.weekly li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px dotted var(--ink-2)}
+.groups li{padding:10px 0;border-top:1px dotted var(--ink-2)}
+.groups .btn{margin-top:8px}
+.weekly .up{color:var(--blue);font-weight:700}
+.weekly .down{color:var(--verm-text);font-weight:700}
+.err{color:var(--verm-text);font-weight:700}
+.tick{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:22px}
+.tick input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--blue)}
+.invite{display:grid;gap:16px;margin-bottom:20px}
+.invite>*+*{margin-top:0}
+.invite .code{font:800 40px/48px var(--display);letter-spacing:.08em}
+.invite summary{cursor:pointer;font:700 15px/22px var(--body)}
+.key{display:block;margin-top:8px;overflow-wrap:anywhere;font-size:15px}
+@media (min-width:960px){.invite{grid-template-columns:auto 1fr 1fr;align-items:start}}
+.passmark{height:72px}
+.passmark .stamp{position:static;width:72px;height:72px}
+@media (max-width:480px){.week .it:has(.what)>svg{display:none}}

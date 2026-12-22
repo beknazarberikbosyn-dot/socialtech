@@ -1,19 +1,31 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { topicById } from "../data/graph";
-import { useT } from "../i18n";
-import { buildPlan, daysUntil } from "../lib/plan";
+import { localeOf, useT } from "../i18n";
+import { buildPlan, type PlanDay, type PlanItem } from "../lib/plan";
 import { todayISO, useStore } from "../lib/store";
+import { Homework } from "../components/ClassPanel";
 import { WellbeingCheck } from "../components/WellbeingCheck";
 import { Pict, useTopicName } from "../components/Fx";
+
+export const itemLink = (it: PlanItem) => (it.type === "control" || it.type === "delayed" ? `/check/${it.topicId}` : `/practice/${it.topicId}`);
+
+/** Two lessons on one topic in a day are one line. */
+const merge = (items: PlanItem[]) =>
+  items.reduce<PlanItem[]>((out, it) => {
+    const same = out.find((x) => x.topicId === it.topicId && x.type === it.type && x.done === it.done);
+    if (same) same.minutes += it.minutes;
+    else out.push({ ...it });
+    return out;
+  }, []);
 
 export function PlanPage() {
   const { t, f, lang } = useT();
   const name = useTopicName();
   const state = useStore((s) => s);
-  const left = daysUntil(state.profile?.examDate);
-  const locale = lang === "kk" ? "kk-KZ" : lang === "en" ? "en-GB" : "ru-RU";
+  const plan = useMemo(() => (state.diagnostic ? buildPlan(state) : null), [state]);
 
-  if (!state.diagnostic) {
+  if (!plan) {
     return (
       <section className="sheet" aria-labelledby="h5p">
         <div className="wrap">
@@ -21,6 +33,7 @@ export function PlanPage() {
             <span className="sheet-no">{f("sheet", { n: 5 })}</span>
             <h1 id="h5p">{t("planTitle")}</h1>
           </div>
+          <Homework />
           <ol className="rail">
             <li className="step">
               <span className="num now">1</span>
@@ -37,52 +50,19 @@ export function PlanPage() {
     );
   }
 
-  const plan = buildPlan(state);
-  const today = plan.find((d) => d.date === todayISO()) ?? plan[0];
-  const todayLearn = today.items.find((i) => i.type === "learn") ?? today.items[0];
-  const week = plan.slice(0, 7);
-  const rest = plan.slice(7);
+  const today = plan.days[0];
+  const open = today.items.filter((i) => !i.done);
+  const first = open.find((i) => i.type !== "review") ?? open[0];
+  const near = plan.days.slice(0, 7);
+  const weeks: PlanDay[][] = [];
+  for (let i = 7; i < plan.days.length; i += 7) weeks.push(plan.days.slice(i, i + 7));
   const wbToday = state.wellbeing.find((w) => w.date === todayISO());
+  const day = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d.slice(0, 10)}T12:00`).toLocaleDateString(localeOf(lang), o);
+  const short = (d: string) => day(d, { day: "numeric", month: "short" });
+  const hours = (min: number) => f("hours", { n: (min / 60).toFixed(min < 600 ? 1 : 0).replace(".", lang === "en" ? "." : ",") });
+  const icon = (it: PlanItem) => (it.type === "learn" ? "pencil" : it.type === "review" ? "review" : "sheet");
   const kit: Record<string, number> = {};
-  let restDays = 0;
-  week.forEach((d) => {
-    if (!d.items.length) restDays++;
-    d.items.forEach((it) => it.type === "learn" && (kit[it.topicId] = (kit[it.topicId] ?? 0) + 1));
-  });
-  const day = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString(locale, o);
-  const exam = state.profile?.examDate ? day(state.profile.examDate, { day: "numeric", month: "long" }) : "";
-
-  const rows = (days: typeof plan) =>
-    days.map((d) => (
-      <li key={d.date}>
-        <span className="d">
-          {d.date === todayISO() ? t("today") : day(d.date, { weekday: "short", day: "numeric" })}
-          <small>{day(d.date, { month: "short" })}</small>
-        </span>
-        <span className="items">
-          {d.light && (
-            <span className="it">
-              <span className="tag light">{t("lightDay")}</span>
-              {wbToday && <span className="small muted">{f("energy", { n: wbToday.value })}</span>}
-            </span>
-          )}
-          {d.items.length === 0 ? (
-            <span className="it">
-              <Pict name="rest" />
-              <span>{t("rest")}</span>
-            </span>
-          ) : (
-            d.items.map((it, i) => (
-              <span className="it" key={i}>
-                <Pict name={it.type === "learn" ? "pencil" : "review"} />
-                <span className={`tag ${it.type === "learn" ? "new" : ""}`}>{t(it.type)}</span>
-                {d.date === todayISO() ? <Link to={`/practice/${it.topicId}`}>{name(it.topicId)}</Link> : <span>{name(it.topicId)}</span>}
-              </span>
-            ))
-          )}
-        </span>
-      </li>
-    ));
+  near.forEach((d) => d.items.forEach((it) => it.type === "learn" && !it.done && (kit[it.topicId] = (kit[it.topicId] ?? 0) + 1)));
 
   return (
     <section className="sheet" aria-labelledby="h5p">
@@ -93,21 +73,22 @@ export function PlanPage() {
         </div>
         <div className="spread">
           <div className="page-l act">
+            <Homework />
             <ol className="rail">
               <li className="step">
                 <span className="num now">1</span>
                 <div className="panel active">
                   <p className="cap">{f("todayDate", { d: day(today.date, { weekday: "short", day: "numeric", month: "short" }) })}</p>
-                  {todayLearn ? (
+                  {first ? (
                     <p className="step-title">
-                      {t(todayLearn.type)}: <span className="part" style={{ verticalAlign: 3 }}>{topicById(todayLearn.topicId).letter}</span> {name(todayLearn.topicId)}
+                      {t(first.type)}: <span className="part" style={{ verticalAlign: 3 }}>{topicById(first.topicId).letter}</span> {name(first.topicId)} · {f("minutes", { n: first.minutes })}
                     </p>
                   ) : (
-                    <p className="step-title">{t("rest")}</p>
+                    <p className="step-title">{today.items.length ? t("todayAll") : t("rest")}</p>
                   )}
                   <p className="small">{t("planText")}</p>
                   <div className="btns">
-                    {todayLearn && <Link to={`/practice/${todayLearn.topicId}`} className="btn btn-primary">{t("start")}</Link>}
+                    {first && <Link to={itemLink(first)} className="btn btn-primary">{t("start")}</Link>}
                     <a className="btn" href="#wb">
                       <Pict name="rest" />
                       <span>{t("tired")}</span>
@@ -116,12 +97,36 @@ export function PlanPage() {
                 </div>
               </li>
             </ol>
-            {left !== null && (
+            {plan.daysLeft !== null && state.profile && (
               <div className="count">
-                <b>{left}</b>
-                <span className="cap" style={{ paddingBottom: 4 }}>{f("daysLeft2", { d: exam })}</span>
+                <b>{plan.daysLeft}</b>
+                <span className="cap" style={{ paddingBottom: 4 }}>{f("daysLeft2", { d: day(state.profile.examDate, { day: "numeric", month: "long" }) })}</span>
               </div>
             )}
+            <div className="panel flat mt">
+              <p className="cap">{t("strat")}</p>
+              <p>{t(plan.strategy === "full" ? "stratFull" : "stratPrio")}</p>
+              <dl className="facts">
+                <dt>{t("needMin")}</dt>
+                <dd>{hours(plan.minutesNeeded)}</dd>
+                <dt>{t("haveMin")}</dt>
+                <dd>{hours(plan.minutesAvailable)}</dd>
+              </dl>
+              {plan.daysLeft === null && <p className="small">{t("noDate")}</p>}
+              {plan.finalFrom && <p className="small">{f("finalFrom", { d: day(plan.finalFrom, { day: "numeric", month: "long" }) })}</p>}
+              {plan.dropped.length > 0 && (
+                <>
+                  <p className="small">
+                    <b>{t("dropped")}:</b> {plan.dropped.map(name).join(", ")}
+                  </p>
+                  <p className="small muted">{t("droppedTip")}</p>
+                </>
+              )}
+              {state.profile?.goal === "ent" && <p className="small muted">{t("weightNote")}</p>}
+              <div className="btns">
+                <Link to="/start" className="btn btn-sm">{t("editProfile")}</Link>
+              </div>
+            </div>
             <div className="panel flat mt">
               <WellbeingCheck id="wb" />
             </div>
@@ -136,16 +141,62 @@ export function PlanPage() {
                     {name(id)} <span className="x">×{n}</span>
                   </li>
                 ))}
-                {restDays > 0 && (
-                  <li>
-                    <Pict name="rest" style={{ width: 22, height: 22 }} />
-                    {t("restShort")} <span className="x">×{restDays}</span>
-                  </li>
-                )}
               </ul>
             </div>
-            <ol className="week">{rows(week)}</ol>
-            {rest.length > 0 && <ol className="week">{rows(rest)}</ol>}
+            <ol className="week">
+              {near.map((d) => (
+                <li key={d.date}>
+                  <span className="d">
+                    {d.date === today.date ? t("today") : day(d.date, { weekday: "short", day: "numeric" })}
+                    <small>{day(d.date, { month: "short" })}</small>
+                  </span>
+                  <span className="items">
+                    {d.light && (
+                      <span className="it">
+                        <span className="tag light">{t("lightDay")}</span>
+                        {wbToday && <span className="small muted">{f("energy", { n: wbToday.value })}</span>}
+                      </span>
+                    )}
+                    {d.items.length === 0 ? (
+                      <span className="it">
+                        <Pict name="rest" />
+                        <span>{t("rest")}</span>
+                      </span>
+                    ) : (
+                      merge(d.items).map((it, i) => (
+                        <span className="it" key={i}>
+                          <Pict name={icon(it)} />
+                          <span className={`tag ${it.type === "learn" ? "new" : ""}`}>{t(it.type)}</span>
+                          {d.date === today.date && !it.done ? <Link className="what" to={itemLink(it)}>{name(it.topicId)}</Link> : <span className="what">{name(it.topicId)}</span>}
+                          <span className="small muted when">
+                            {it.done ? `✓ ${t("doneTag")}` : f("minutes", { n: it.minutes })}
+                            {it.carried && <small>{t("carried")}</small>}
+                          </span>
+                        </span>
+                      ))
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {weeks.length > 0 && (
+              <details className="later">
+                <summary>{t("laterWeeks")}</summary>
+                <ol>
+                  {weeks.map((w) => {
+                    const items = w.flatMap((d) => d.items);
+                    const fresh = [...new Set(items.filter((i) => i.type === "learn").map((i) => i.topicId))];
+                    return (
+                      <li key={w[0].date}>
+                        <b>{short(w[0].date)} – {short(w[w.length - 1].date)}</b>
+                        {fresh.length > 0 && <span>{t("newTopics")}: {fresh.map(name).join(", ")}</span>}
+                        <span className="muted">{f("reviewsN", { n: items.filter((i) => i.type !== "learn").length })}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </details>
+            )}
           </div>
         </div>
       </div>

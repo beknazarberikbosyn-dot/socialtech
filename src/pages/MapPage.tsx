@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { topicById } from "../data/graph";
 import { gradeLabel, useT } from "../i18n";
-import { useStore } from "../lib/store";
+import { useLevels, useStore } from "../lib/store";
 import { BridgeMap, Legend } from "../components/BridgeMap";
 import { useTopicName } from "../components/Fx";
 
@@ -9,10 +9,11 @@ export function MapPage() {
   const { t, f, lang } = useT();
   const nav = useNavigate();
   const name = useTopicName();
-  const theta = useStore((s) => s.theta);
+  const levels = useLevels();
   const diag = useStore((s) => s.diagnostic);
   const closed = useStore((s) => s.closedGaps);
-  const root = diag?.rootGaps.find((g) => !closed.includes(g));
+  const confirmed = diag?.rootGaps.find((g) => !closed.includes(g));
+  const root = confirmed ?? diag?.possible.find((g) => !closed.includes(g));
   return (
     <section className="sheet" aria-labelledby="h3r">
       <div className="wrap">
@@ -25,7 +26,7 @@ export function MapPage() {
             <div className="side-rule cap">
               <span>{t("sideTop")}</span>
             </div>
-            <BridgeMap theta={theta} rootGaps={diag?.rootGaps} highlight={diag?.chains.flat()} onPick={(id) => nav(`/practice/${id}`)} />
+            <BridgeMap levels={levels} rootGaps={diag?.rootGaps} highlight={diag?.chains.flat()} onPick={(id) => nav(`/practice/${id}`)} />
             <div className="side-rule cap" style={{ marginTop: 8, marginBottom: 0 }}>
               <span>{t("sideBottom")}</span>
             </div>
@@ -45,13 +46,13 @@ export function MapPage() {
                         <use href="#m-root" />
                       </svg>
                       <div>
-                        <p className="cap">{t("rootGap")}</p>
+                        <p className="cap">{confirmed ? t("rootGap") : t("possRoot")}</p>
                         <p className="step-title">
                           <span className="part" style={{ verticalAlign: 3 }}>{topicById(root).letter}</span> {name(root)} · {gradeLabel(topicById(root).grade, lang)}
                         </p>
                       </div>
                     </div>
-                    <p>{f("rootFoundText", { l: topicById(root).letter })}</p>
+                    <p>{confirmed ? f(topicById(root).prereqs.length ? "rootFoundText" : "rootBaseText", { l: topicById(root).letter }) : t("possText")}</p>
                   </div>
                 </li>
               ) : null}
@@ -62,7 +63,7 @@ export function MapPage() {
                   <p>{t("mapText")}</p>
                   <div className="btns">
                     {root ? (
-                      <Link to={`/practice/${root}`} className="btn btn-primary">{t("startFix")}</Link>
+                      <Link to={`/practice/${root}`} className="btn btn-primary">{confirmed ? t("startFix") : t("startWith")}</Link>
                     ) : !diag ? (
                       <Link to="/diagnostic" className="btn btn-primary">{t("ctaDiag")}</Link>
                     ) : null}

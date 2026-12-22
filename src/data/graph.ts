@@ -35,6 +35,8 @@ export type Topic = {
   row: number;
   /** Global part letter, the same on every screen (A = quadratic inequalities, B = fractions, …). */
   letter: string;
+  /** How much the topic matters for the exam, 1–3. Our own estimate, NOT the official ЕНТ specification. */
+  weight: 1 | 2 | 3;
   /** Bridge grid cell, 2-column layout (phones/tablets). Row 1 = ЕНТ topics at the top. */
   r2: number;
   c2: number;
@@ -44,28 +46,28 @@ export type Topic = {
 };
 
 export const TOPICS: Topic[] = [
-  { id: "r-find", title: { ru: "Найти данные в тексте", kk: "Мәтіннен дерек табу", en: "Locate information" }, grade: 7, prereqs: [], kind: "reading", col: 0, row: 0, letter: "L", r2: 9, c2: 2, r3: 6, c3: 3 },
-  { id: "fractions", title: { ru: "Дроби", kk: "Бөлшектер", en: "Fractions" }, grade: 6, prereqs: [], kind: "math", col: 0, row: 2, letter: "B", r2: 9, c2: 1, r3: 6, c3: 2 },
-  { id: "negatives", title: { ru: "Отрицательные числа", kk: "Теріс сандар", en: "Negative numbers" }, grade: 6, prereqs: [], kind: "math", col: 0, row: 4, letter: "H", r2: 7, c2: 1, r3: 6, c3: 1 },
+  { id: "r-find", title: { ru: "Найти данные в тексте", kk: "Мәтіннен дерек табу", en: "Locate information" }, grade: 7, prereqs: [], kind: "reading", col: 0, row: 0, letter: "L", weight: 2, r2: 9, c2: 2, r3: 6, c3: 3 },
+  { id: "fractions", title: { ru: "Дроби", kk: "Бөлшектер", en: "Fractions" }, grade: 6, prereqs: [], kind: "math", col: 0, row: 2, letter: "B", weight: 3, r2: 9, c2: 1, r3: 6, c3: 2 },
+  { id: "negatives", title: { ru: "Отрицательные числа", kk: "Теріс сандар", en: "Negative numbers" }, grade: 6, prereqs: [], kind: "math", col: 0, row: 4, letter: "H", weight: 2, r2: 7, c2: 1, r3: 6, c3: 1 },
 
-  { id: "r-interpret", title: { ru: "Интерпретировать условие", kk: "Шартты түсіндіру", en: "Interpret the task" }, grade: 7, prereqs: ["r-find"], kind: "reading", col: 1, row: 0, letter: "K", r2: 8, c2: 2, r3: 5, c3: 2 },
-  { id: "percent", title: { ru: "Проценты", kk: "Пайыздар", en: "Percentages" }, grade: 6, prereqs: ["fractions"], kind: "math", col: 1, row: 1, letter: "I", r2: 7, c2: 2, r3: 5, c3: 3 },
-  { id: "ratio", title: { ru: "Пропорции", kk: "Пропорциялар", en: "Ratios" }, grade: 6, prereqs: ["fractions"], kind: "math", col: 1, row: 2.6, letter: "J", r2: 8, c2: 1, r3: 3, c3: 1 },
-  { id: "expressions", title: { ru: "Выражения и степени", kk: "Өрнектер мен дәрежелер", en: "Expressions & powers" }, grade: 7, prereqs: ["negatives"], kind: "math", col: 1, row: 4, letter: "G", r2: 6, c2: 1, r3: 5, c3: 1 },
+  { id: "r-interpret", title: { ru: "Интерпретировать условие", kk: "Шартты түсіндіру", en: "Interpret the task" }, grade: 7, prereqs: ["r-find"], kind: "reading", col: 1, row: 0, letter: "K", weight: 2, r2: 8, c2: 2, r3: 5, c3: 2 },
+  { id: "percent", title: { ru: "Проценты", kk: "Пайыздар", en: "Percentages" }, grade: 6, prereqs: ["fractions"], kind: "math", col: 1, row: 1, letter: "I", weight: 3, r2: 7, c2: 2, r3: 5, c3: 3 },
+  { id: "ratio", title: { ru: "Пропорции", kk: "Пропорциялар", en: "Ratios" }, grade: 6, prereqs: ["fractions"], kind: "math", col: 1, row: 2.6, letter: "J", weight: 2, r2: 8, c2: 1, r3: 3, c3: 1 },
+  { id: "expressions", title: { ru: "Выражения и степени", kk: "Өрнектер мен дәрежелер", en: "Expressions & powers" }, grade: 7, prereqs: ["negatives"], kind: "math", col: 1, row: 4, letter: "G", weight: 3, r2: 6, c2: 1, r3: 5, c3: 1 },
 
-  { id: "linear-eq", title: { ru: "Линейные уравнения", kk: "Сызықтық теңдеулер", en: "Linear equations" }, grade: 7, prereqs: ["expressions", "fractions"], kind: "math", col: 2, row: 3, letter: "C", r2: 5, c2: 1, r3: 4, c3: 2 },
-  { id: "stats", title: { ru: "Статистика и диаграммы", kk: "Статистика және диаграммалар", en: "Statistics & charts" }, grade: 9, prereqs: ["percent", "r-interpret"], kind: "math", col: 2, row: 0.5, letter: "M", r2: 6, c2: 2, r3: 4, c3: 3 },
-  { id: "sqrt", title: { ru: "Квадратные корни", kk: "Квадрат түбірлер", en: "Square roots" }, grade: 8, prereqs: ["expressions"], kind: "math", col: 2, row: 4.8, letter: "F", r2: 4, c2: 1, r3: 4, c3: 1 },
+  { id: "linear-eq", title: { ru: "Линейные уравнения", kk: "Сызықтық теңдеулер", en: "Linear equations" }, grade: 7, prereqs: ["expressions", "fractions"], kind: "math", col: 2, row: 3, letter: "C", weight: 3, r2: 5, c2: 1, r3: 4, c3: 2 },
+  { id: "stats", title: { ru: "Статистика и диаграммы", kk: "Статистика және диаграммалар", en: "Statistics & charts" }, grade: 9, prereqs: ["percent", "r-interpret"], kind: "math", col: 2, row: 0.5, letter: "M", weight: 2, r2: 6, c2: 2, r3: 4, c3: 3 },
+  { id: "sqrt", title: { ru: "Квадратные корни", kk: "Квадрат түбірлер", en: "Square roots" }, grade: 8, prereqs: ["expressions"], kind: "math", col: 2, row: 4.8, letter: "F", weight: 2, r2: 4, c2: 1, r3: 4, c3: 1 },
 
-  { id: "word-problems", title: { ru: "Текстовые задачи", kk: "Мәтінді есептер", en: "Word problems" }, grade: 7, prereqs: ["linear-eq", "r-interpret"], kind: "math", col: 3, row: 1.5, letter: "N", r2: 4, c2: 2, r3: 3, c3: 2 },
-  { id: "linear-func", title: { ru: "Линейная функция", kk: "Сызықтық функция", en: "Linear functions" }, grade: 7, prereqs: ["linear-eq"], kind: "math", col: 3, row: 2.7, letter: "O", r2: 3, c2: 2, r3: 2, c3: 3 },
-  { id: "lin-ineq", title: { ru: "Линейные неравенства", kk: "Сызықтық теңсіздіктер", en: "Linear inequalities" }, grade: 8, prereqs: ["linear-eq"], kind: "math", col: 3, row: 3.7, letter: "E", r2: 3, c2: 1, r3: 2, c3: 2 },
-  { id: "quadratic-eq", title: { ru: "Квадратные уравнения", kk: "Квадрат теңдеулер", en: "Quadratic equations" }, grade: 8, prereqs: ["sqrt", "linear-eq"], kind: "math", col: 3, row: 4.8, letter: "D", r2: 2, c2: 1, r3: 2, c3: 1 },
-  { id: "probability", title: { ru: "Вероятность", kk: "Ықтималдық", en: "Probability" }, grade: 9, prereqs: ["fractions", "stats"], kind: "math", col: 3, row: 0.3, letter: "P", r2: 5, c2: 2, r3: 3, c3: 3 },
+  { id: "word-problems", title: { ru: "Текстовые задачи", kk: "Мәтінді есептер", en: "Word problems" }, grade: 7, prereqs: ["linear-eq", "r-interpret"], kind: "math", col: 3, row: 1.5, letter: "N", weight: 3, r2: 4, c2: 2, r3: 3, c3: 2 },
+  { id: "linear-func", title: { ru: "Линейная функция", kk: "Сызықтық функция", en: "Linear functions" }, grade: 7, prereqs: ["linear-eq"], kind: "math", col: 3, row: 2.7, letter: "O", weight: 2, r2: 3, c2: 2, r3: 2, c3: 3 },
+  { id: "lin-ineq", title: { ru: "Линейные неравенства", kk: "Сызықтық теңсіздіктер", en: "Linear inequalities" }, grade: 8, prereqs: ["linear-eq"], kind: "math", col: 3, row: 3.7, letter: "E", weight: 2, r2: 3, c2: 1, r3: 2, c3: 2 },
+  { id: "quadratic-eq", title: { ru: "Квадратные уравнения", kk: "Квадрат теңдеулер", en: "Quadratic equations" }, grade: 8, prereqs: ["sqrt", "linear-eq"], kind: "math", col: 3, row: 4.8, letter: "D", weight: 3, r2: 2, c2: 1, r3: 2, c3: 1 },
+  { id: "probability", title: { ru: "Вероятность", kk: "Ықтималдық", en: "Probability" }, grade: 9, prereqs: ["fractions", "stats"], kind: "math", col: 3, row: 0.3, letter: "P", weight: 2, r2: 5, c2: 2, r3: 3, c3: 3 },
 
-  { id: "systems", title: { ru: "Системы уравнений", kk: "Теңдеулер жүйесі", en: "Systems of equations" }, grade: 8, prereqs: ["linear-func"], kind: "math", col: 4, row: 2.2, letter: "Q", r2: 1, c2: 2, r3: 1, c3: 2 },
-  { id: "progressions", title: { ru: "Прогрессии", kk: "Прогрессиялар", en: "Progressions" }, grade: 9, prereqs: ["linear-func"], kind: "math", col: 4, row: 3.3, letter: "R", r2: 2, c2: 2, r3: 1, c3: 3 },
-  { id: "quadratic-ineq", title: { ru: "Квадратные неравенства", kk: "Квадрат теңсіздіктер", en: "Quadratic inequalities" }, grade: 9, prereqs: ["quadratic-eq", "lin-ineq"], kind: "math", col: 4, row: 4.4, letter: "A", r2: 1, c2: 1, r3: 1, c3: 1 },
+  { id: "systems", title: { ru: "Системы уравнений", kk: "Теңдеулер жүйесі", en: "Systems of equations" }, grade: 8, prereqs: ["linear-func"], kind: "math", col: 4, row: 2.2, letter: "Q", weight: 2, r2: 1, c2: 2, r3: 1, c3: 2 },
+  { id: "progressions", title: { ru: "Прогрессии", kk: "Прогрессиялар", en: "Progressions" }, grade: 9, prereqs: ["linear-func"], kind: "math", col: 4, row: 3.3, letter: "R", weight: 2, r2: 2, c2: 2, r3: 1, c3: 3 },
+  { id: "quadratic-ineq", title: { ru: "Квадратные неравенства", kk: "Квадрат теңсіздіктер", en: "Quadratic inequalities" }, grade: 9, prereqs: ["quadratic-eq", "lin-ineq"], kind: "math", col: 4, row: 4.4, letter: "A", weight: 3, r2: 1, c2: 1, r3: 1, c3: 1 },
 ];
 
 const h = (ru: string, kk?: string): L10n => ({ ru, kk });

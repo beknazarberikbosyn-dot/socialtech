@@ -13,23 +13,12 @@ export function updateTheta(theta: number, difficulty: number, correct: boolean,
   return theta + K * (result - p);
 }
 
-/** Mastery 0–100 shown in the UI. */
+/** 0–100: the model's estimate, used to pick difficulty. The state of a topic
+ *  (mastered / not / unclear / unchecked) comes from lib/evidence.ts, not from here. */
 export const masteryPct = (theta: number) => Math.round(sigmoid(theta) * 100);
 
-export type Level = "unknown" | "gap" | "shaky" | "solid";
-
-export function levelOf(theta: number | undefined): Level {
-  if (theta === undefined) return "unknown";
-  const m = masteryPct(theta);
-  if (m < 45) return "gap";
-  if (m < 70) return "shaky";
-  return "solid";
-}
-
-/** Pick the task difficulty closest to the student's ability (target P ≈ 0.7). */
-export function targetDifficulty(theta: number): -1 | 0 | 1 {
-  const ideal = theta - 0.85; // σ(0.85) ≈ 0.7
-  if (ideal < -0.5) return -1;
-  if (ideal > 0.5) return 1;
-  return 0;
+/** Difficulty inside a lesson: one step up after a clean right answer, one down after a mistake. */
+export function nextLessonDifficulty(prev: -1 | 0 | 1, correct: boolean, hintsUsed: number): -1 | 0 | 1 {
+  if (!correct) return Math.max(-1, prev - 1) as -1 | 0;
+  return hintsUsed ? prev : (Math.min(1, prev + 1) as 0 | 1);
 }

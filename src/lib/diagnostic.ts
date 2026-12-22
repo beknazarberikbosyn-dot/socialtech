@@ -1,83 +1,93 @@
 // Adaptive diagnostic over the knowledge graph.
 //
 // 1. Start from the goal's target topics (e.g. quadratic inequalities for ЕНТ).
-// 2. Ask one medium task per topic.
-// 3. Correct → topic is fine, move on. Wrong → push its prerequisites onto the
-//    stack and test them next (depth-first walk DOWN the graph).
-// 4. A failed topic whose prerequisites all passed is a ROOT GAP. The path from
-//    the target down to it is the "bridge" the student has to rebuild.
+// 2. One answer proves nothing, so every topic gets a confirmation:
+//      right  → a harder task;          right again → mastered
+//      wrong  → another task;           wrong again → not mastered, go to prerequisites
+//      the two answers disagree → one extra question; still unclear → "not enough data"
+// 3. A topic is a ROOT GAP only when it is not mastered and all its prerequisites were
+//    checked and are mastered. If the questions ran out earlier, it is a possible root.
+// 4. Tasks the student has already seen are not repeated.
 
-import { TASKS, topicById, type Task } from "../data/graph";
+import { topicById, type Task } from "../data/graph";
+import { freshTask, taskKey, type Difficulty } from "../data/gen";
+import { rootsOf, verdict, type Ev, type Level } from "./evidence";
 
-export type DiagStep = { topicId: string; task: Task; parent: string | null };
+export type DiagStep = { topicId: string; task: Task; parent: string | null; nth: number };
 
 export type DiagState = {
-  stack: { topicId: string; parent: string | null }[];
-  results: Record<string, boolean>;
+  stack: string[];
+  ev: Record<string, Ev[]>;
   parents: Record<string, string | null>;
   asked: number;
   maxQuestions: number;
+  seen: string[];
+  seed: number;
 };
 
-export function startDiagnostic(targets: string[], maxQuestions = 12): DiagState {
+export const MAX_QUESTIONS = 24;
+
+export function startDiagnostic(targets: string[], seen: Iterable<string> = [], seed = 1, maxQuestions = MAX_QUESTIONS): DiagState {
   return {
-    stack: [...targets].reverse().map((t) => ({ topicId: t, parent: null })),
-    results: {},
-    parents: {},
+    stack: [...targets].reverse(),
+    ev: {},
+    parents: Object.fromEntries(targets.map((t) => [t, null])),
     asked: 0,
     maxQuestions,
+    seen: [...seen],
+    seed,
   };
 }
 
-function pickTask(topicId: string): Task | undefined {
-  const pool = TASKS.filter((t) => t.topicId === topicId);
-  return pool.find((t) => t.difficulty === 0) ?? pool[0];
+/** Difficulty of the next question about a topic, or null when it is decided. */
+export function nextDifficulty(ev: Ev[]): Difficulty | null {
+  if (!ev.length) return 0;
+  if (ev.length === 1) return ev[0].ok ? 1 : 0;
+  if (ev.length === 2 && verdict(ev) === "shaky") return 0;
+  return null;
 }
 
 export function nextStep(s: DiagState): DiagStep | null {
   if (s.asked >= s.maxQuestions) return null;
-  while (s.stack.length) {
-    const top = s.stack[s.stack.length - 1];
-    if (top.topicId in s.results) {
-      s.stack.pop();
-      continue;
-    }
-    const task = pickTask(top.topicId);
-    if (!task) {
-      s.stack.pop();
-      continue;
-    }
-    return { topicId: top.topicId, task, parent: top.parent };
+  for (let i = s.stack.length - 1; i >= 0; i--) {
+    const topicId = s.stack[i];
+    const ev = s.ev[topicId] ?? [];
+    const d = nextDifficulty(ev);
+    if (d === null) continue;
+    return { topicId, task: freshTask(topicId, d, new Set(s.seen), s.seed + s.asked * 31), parent: s.parents[topicId] ?? null, nth: ev.length + 1 };
   }
   return null;
 }
 
 export function answerStep(s: DiagState, step: DiagStep, correct: boolean): DiagState {
-  const results = { ...s.results, [step.topicId]: correct };
-  const parents = { ...s.parents, [step.topicId]: step.parent };
-  const stack = s.stack.filter((x) => x.topicId !== step.topicId);
-  if (!correct) {
-    // Go down: test prerequisites we have not seen yet.
-    for (const p of topicById(step.topicId).prereqs) {
-      if (!(p in results)) stack.push({ topicId: p, parent: step.topicId });
+  const list = [...(s.ev[step.topicId] ?? []), { d: step.task.difficulty, ok: correct }];
+  const ev = { ...s.ev, [step.topicId]: list };
+  const parents = { ...s.parents };
+  let stack = s.stack;
+  if (nextDifficulty(list) === null) {
+    stack = stack.filter((t) => t !== step.topicId);
+    if (verdict(list) !== "solid") {
+      for (const p of topicById(step.topicId).prereqs) {
+        if (ev[p]) continue;
+        if (!(p in parents)) parents[p] = step.topicId;
+        stack = [...stack.filter((t) => t !== p), p];
+      }
     }
   }
-  return { ...s, stack, results, parents, asked: s.asked + 1 };
+  return { ...s, stack, ev, parents, asked: s.asked + 1, seen: [...s.seen, taskKey(step.task)] };
 }
 
-export function summarize(s: DiagState) {
-  const failed = Object.keys(s.results).filter((t) => !s.results[t]);
-  const rootGaps = failed.filter((t) =>
-    topicById(t).prereqs.every((p) => s.results[p] !== false)
-  );
-  const chains = rootGaps.map((g) => {
+export type DiagSummary = { status: Record<string, Level>; rootGaps: string[]; possible: string[]; chains: string[][] };
+
+export function summarize(s: DiagState): DiagSummary {
+  const status: Record<string, Level> = Object.fromEntries(Object.entries(s.ev).map(([t, ev]) => [t, verdict(ev)]));
+  // topics we wanted to check but did not reach
+  for (const t of s.stack) status[t] ??= "unknown";
+  const { confirmed, possible } = rootsOf(status);
+  const chainOf = (g: string) => {
     const chain = [g];
-    let cur = s.parents[g];
-    while (cur) {
-      chain.push(cur);
-      cur = s.parents[cur];
-    }
+    for (let cur = s.parents[g]; cur; cur = s.parents[cur]) chain.push(cur);
     return chain; // root gap → … → target
-  });
-  return { rootGaps, chains, failed };
+  };
+  return { status, rootGaps: confirmed, possible, chains: [...confirmed, ...possible].map(chainOf) };
 }

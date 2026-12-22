@@ -1,11 +1,11 @@
 import { TOPICS, tr } from "../data/graph";
 import { gradeLabel, useT } from "../i18n";
-import { levelOf } from "../lib/mastery";
+import type { Level } from "../lib/evidence";
 import { useStore } from "../lib/store";
 import { PartTag, Stamp, Wires, type Edge, type PartState } from "./Fx";
 
 type Props = {
-  theta: Record<string, number>;
+  levels: Record<string, Level>;
   rootGaps?: string[];
   highlight?: string[];
   onPick?: (topicId: string) => void;
@@ -13,21 +13,21 @@ type Props = {
 
 /** The knowledge bridge: HTML part tags on a grid (ЕНТ topics at the top, foundations
  *  at the bottom) plus an SVG connector layer. 2 columns below 960px, 3 above. */
-export function BridgeMap({ theta, rootGaps = [], highlight = [], onPick }: Props) {
+export function BridgeMap({ levels, rootGaps = [], highlight = [], onPick }: Props) {
   const { t, lang } = useT();
   const closed = useStore((s) => s.closedGaps);
   const hl = new Set(highlight);
 
   const stateOf = (id: string): PartState => {
-    if (closed.includes(id) && levelOf(theta[id]) !== "gap") return "closed";
+    if (closed.includes(id) && levels[id] !== "gap") return "closed";
     if (rootGaps.includes(id) && !closed.includes(id)) return "root";
-    return levelOf(theta[id]);
+    return levels[id];
   };
 
   const edges: Edge[] = TOPICS.flatMap((tp) =>
     tp.prereqs.map((p) => {
       const lo = stateOf(p);
-      const untested = theta[p] === undefined || theta[tp.id] === undefined;
+      const untested = levels[p] === "unknown" || levels[tp.id] === "unknown";
       return {
         lo: p,
         hi: tp.id,

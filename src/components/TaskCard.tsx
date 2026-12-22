@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { topicById, tr, type Task } from "../data/graph";
-import { gradeLabel, useT } from "../i18n";
+import { useT } from "../i18n";
 import { isCorrect } from "../lib/tasks";
-import { Mark, Pict, PartTag, Stamp, useTopicName } from "./Fx";
+import { Mark, Pict, useTopicName } from "./Fx";
 
 type Props = {
   task: Task;
@@ -57,7 +57,6 @@ export function TaskCard({ task, onResult, allowSkip, locked, footer, topicTag, 
             <span className="topic-tag">
               <span className="part">{topic.letter}</span>
               <span>{name(topic.id)}</span>
-              {verdict === true && <Stamp />}
             </span>
           )}
           {meta && <span className="cap">{meta}</span>}
@@ -149,12 +148,8 @@ export function TaskCard({ task, onResult, allowSkip, locked, footer, topicTag, 
             <span>{t("correct")}</span>
           </h4>
           <p className="small">
-            {tr(task.explanation, lang)} {f("rightFb", { l: topic.letter })}
+            {tr(task.explanation, lang)}
           </p>
-          <div className="phone-only fbpart">
-            <PartTag id={topic.id} state="closed" sub={`${gradeLabel(topic.grade, lang)} · ${t("lvl_closed")}`} wire={false} />
-            <Stamp delay={400} />
-          </div>
           {verdictActions}
         </div>
       )}
