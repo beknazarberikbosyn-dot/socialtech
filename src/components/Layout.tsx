@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import type { Lang } from "../data/graph";
 import { setLang, useT } from "../i18n";
-import { flushOutbox, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
+import { flushOutbox } from "../lib/sync";
 import { Logo, Pict, SpriteDefs } from "./Fx";
 
 function useOnline() {
@@ -13,10 +14,15 @@ function useOnline() {
       void flushOutbox();
     };
     const off = () => setOnline(false);
+    const seen = () => document.visibilityState === "visible" && void flushOutbox();
+    const timer = setInterval(seen, 30_000);
+    document.addEventListener("visibilitychange", seen);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     void flushOutbox();
     return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", seen);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
@@ -82,7 +88,14 @@ export function Layout() {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
-  const pending = useStore((s) => s.answers.filter((a) => !a.synced).length);
+  // Without a class there is nowhere to send answers, so nothing is "waiting".
+  const inClass = useStore((s) => !!s.membership);
+  const pending = useStore((s) => (s.membership ? s.answers.filter((a) => !a.synced && !a.rejected).length : 0));
+  useEffect(() => {
+    if (!pending || !online) return;
+    const timer = setTimeout(() => void flushOutbox(), 1200);
+    return () => clearTimeout(timer);
+  }, [pending, online]);
   const links = [
     ["/diagnostic", t("navDiag")],
     ["/map", t("navMap")],
@@ -109,6 +122,7 @@ export function Layout() {
                   {" "}· {pending} {t("pending")}
                 </>
               )}
+              {inClass && pending === 0 && <> · {t("allSent")}</>}
             </span>
           </span>
           <div className="lang" role="group" aria-label={t("langLabel")}>

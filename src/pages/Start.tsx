@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useT } from "../i18n";
-import { setState, useStore, type Goal } from "../lib/store";
+import { DEFAULT_MINUTES } from "../lib/plan";
+import { setState, todayISO, useStore, type Goal } from "../lib/store";
 
 export function Start() {
-  const { t } = useT();
+  const { t, f } = useT();
   const nav = useNavigate();
   const existing = useStore((s) => s.profile);
+  const hasResult = useStore((s) => !!s.diagnostic);
   const defaultExam = `${new Date().getFullYear() + (new Date().getMonth() > 5 ? 1 : 0)}-06-10`;
   const [form, setForm] = useState({
     name: existing?.name ?? "",
@@ -15,8 +17,9 @@ export function Start() {
     goal: (existing?.goal ?? "ent") as Goal,
     targetScore: existing?.targetScore ?? 30,
     examDate: existing?.examDate ?? defaultExam,
+    minutesPerDay: existing?.minutesPerDay ?? DEFAULT_MINUTES,
   });
-  const upd = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const upd = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((x) => ({ ...x, [k]: v }));
 
   return (
     <section className="sheet" aria-labelledby="hstart">
@@ -31,7 +34,7 @@ export function Start() {
               onSubmit={(e) => {
                 e.preventDefault();
                 setState({ profile: { ...form, createdAt: existing?.createdAt ?? new Date().toISOString() } });
-                nav("/diagnostic");
+                nav(hasResult ? "/plan" : "/diagnostic");
               }}
             >
               <label>
@@ -64,8 +67,18 @@ export function Start() {
                   ))}
                 </div>
               </fieldset>
+              <fieldset>
+                <legend>{t("freeTime")}</legend>
+                <div className="seg">
+                  {[15, 30, 45, 60, 90].map((n) => (
+                    <button type="button" key={n} aria-pressed={form.minutesPerDay === n} onClick={() => upd("minutesPerDay", n)}>
+                      {f("minutes", { n })}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <div className="form-row">
-                <label>
+                <label hidden={form.goal !== "ent"}>
                   <span>
                     {t("targetScore")}: <b style={{ color: "var(--ink)" }}>{form.targetScore}</b>/50
                   </span>
@@ -73,7 +86,7 @@ export function Start() {
                 </label>
                 <label>
                   {t("examDate")}
-                  <input type="date" value={form.examDate} onChange={(e) => upd("examDate", e.target.value)} />
+                  <input type="date" min={todayISO()} value={form.examDate} onChange={(e) => upd("examDate", e.target.value)} />
                 </label>
               </div>
               <div className="btns">

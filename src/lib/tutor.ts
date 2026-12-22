@@ -15,7 +15,7 @@ export async function askTutor(task: Task, studentAnswer: string, hintsUsed: num
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20_000);
-    const res = await fetch("/api/tutor", {
+    const res = await fetch(`${import.meta.env.BASE_URL}api/tutor`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: ctrl.signal,

@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { GOAL_TARGETS, topicById } from "../data/graph";
 import { gradeLabel, useT } from "../i18n";
 import { answerStep, nextStep, startDiagnostic, summarize, type DiagState } from "../lib/diagnostic";
-import { updateTheta } from "../lib/mastery";
-import { setState, uid, useStore } from "../lib/store";
+import { seenKeys } from "../data/gen";
+import { verdict } from "../lib/evidence";
+import { getState, setState, uid, useStore, withAnswer } from "../lib/store";
 import { TaskCard } from "../components/TaskCard";
 import { WellbeingCheck } from "../components/WellbeingCheck";
 import { HandHolds, Mark, PartTag, Wires, useTopicName, type Edge } from "../components/Fx";
@@ -35,29 +36,30 @@ export function Diagnostic() {
   const [log, setLog] = useState<LogItem[]>([]);
   const [justDone, setJustDone] = useState(false);
 
-  const step = useMemo(() => (ds ? nextStep({ ...ds, stack: [...ds.stack] }) : null), [ds]);
+  const [runId, setRunId] = useState("");
+
+  const step = useMemo(() => (ds ? nextStep(ds) : null), [ds]);
 
   if (!profile) return <Navigate to="/start" replace />;
 
   const begin = () => {
-    setDs(startDiagnostic(GOAL_TARGETS[profile.goal]));
+    // tasks already seen anywhere in the app are not asked again
+    setDs(startDiagnostic(GOAL_TARGETS[profile.goal], seenKeys(getState().answers.map((a) => a.taskId)), Math.floor(Math.random() * 900_000)));
+    setRunId(uid());
     setLog([]);
     setJustDone(false);
     setRunning(true);
   };
 
-  const onResult = (correct: boolean) => {
+  const onResult = (correct: boolean, raw: string) => {
     if (!ds || !step) return;
-    setState((s) => ({
-      theta: { ...s.theta, [step.topicId]: updateTheta(s.theta[step.topicId] ?? 0, step.task.difficulty, correct) },
-      answers: [...s.answers, { id: uid(), taskId: step.task.id, topicId: step.topicId, correct, hintsUsed: 0, at: new Date().toISOString(), synced: false }],
-    }));
+    setState((s) => withAnswer(s, { task: step.task, correct, raw, hintsUsed: 0, phase: "diag", checkId: runId }));
     const next = answerStep(ds, step, correct);
     setLog((l) => [...l, { topicId: step.topicId, correct }]);
-    const done = !nextStep({ ...next, stack: [...next.stack] });
+    const done = !nextStep(next);
     if (done) {
       const sum = summarize(next);
-      setState({ diagnostic: { at: new Date().toISOString(), rootGaps: sum.rootGaps, chains: sum.chains, asked: next.asked } });
+      setState({ diagnostic: { at: new Date().toISOString(), rootGaps: sum.rootGaps, possible: sum.possible, status: sum.status, chains: sum.chains, asked: next.asked } });
       setRunning(false);
       setJustDone(true);
     }
@@ -70,16 +72,18 @@ export function Diagnostic() {
   if (!running && saved) {
     const chain = saved.chains[0];
     const rootId = chain?.[0];
+    const confirmed = !!rootId && saved.rootGaps.includes(rootId);
+    const checked = Object.entries(saved.status);
+    const lvlOf = (id: string) => saved.status[id] ?? "gap";
     const closed = rootId ? closedGaps.includes(rootId) : false;
     const down = chain ? [...chain].reverse() : []; // target … root
-    const edges: Edge[] = down.slice(1).map((id, i) => ({ lo: id, hi: down[i], broken: id === rootId && !closed, anim: justDone }));
-    const lastLog = log[log.length - 1];
+    const edges: Edge[] = down.slice(1).map((id, i) => ({ lo: id, hi: down[i], broken: id === rootId && confirmed && !closed, anim: justDone }));
     return (
       <section className="sheet" aria-labelledby="h2d">
         <div className="wrap">
           <div className="sheet-head">
             <span className="sheet-no">{f("sheet", { n: 2 })}</span>
-            <h1 id="h2d">{saved.rootGaps.length ? t("diagDone") : t("diagTitle")}</h1>
+            <h1 id="h2d">{t("diagDone")}</h1>
           </div>
           <div className="spread">
             {rootId && (
@@ -103,9 +107,9 @@ export function Diagnostic() {
                         <PartTag
                           key={id}
                           id={id}
-                          state={isRoot ? "closed" : "gap"}
+                          state={isRoot ? "closed" : lvlOf(id)}
                           className={k < down.length - 3 ? "old" : ""}
-                          sub={`${grade(id)} · ${isRoot ? t("lvl_closed") : t("notyet")}`}
+                          sub={`${grade(id)} · ${isRoot ? t("lvl_closed") : t(`lvl_${lvlOf(id)}`)}`}
                           style={row}
                         />
                       );
@@ -123,19 +127,18 @@ export function Diagnostic() {
                   <li className={`step${justDone ? " enter" : ""}`} style={justDone ? { animationDelay: "400ms" } : undefined}>
                     <span className="num rootn">{saved.asked + 1}</span>
                     <div className="panel rootp">
-                      {lastLog?.correct && lastLog.topicId !== rootId && <p className="small">{f("holdsAbove", { t: name(rootId) })}</p>}
                       <div className="root-head">
                         <svg style={{ width: 48, height: 48, flex: "none" }} aria-hidden="true">
                           <use href="#m-root" />
                         </svg>
                         <p className="step-title">
-                          {t("rootFound")} <span className="part" style={{ verticalAlign: 3 }}>{topicById(rootId).letter}</span> {name(rootId)} · {grade(rootId)}
+                          {confirmed ? t("rootFound") : t("possRoot")} <span className="part" style={{ verticalAlign: 3 }}>{topicById(rootId).letter}</span> {name(rootId)} · {grade(rootId)}
                         </p>
                       </div>
-                      <p>{f("rootFoundText", { l: topicById(rootId).letter })}</p>
+                      <p>{confirmed ? f(topicById(rootId).prereqs.length ? "rootFoundText" : "rootBaseText", { l: topicById(rootId).letter }) : t("possText")}</p>
                       <div className="btns">
                         <Link to="/map" className="btn btn-primary">{t("seeBridge")}</Link>
-                        <Link to={`/practice/${rootId}`} className="btn">{t("startFix")}</Link>
+                        <Link to={`/practice/${rootId}`} className="btn">{confirmed ? t("startFix") : t("startWith")}</Link>
                       </div>
                     </div>
                   </li>
@@ -148,7 +151,7 @@ export function Diagnostic() {
                     </div>
                   </li>
                 )}
-                {saved.rootGaps.length > 0 && (
+                {saved.chains.length > 0 && (
                   <li className="step">
                     <span className="num down">{saved.asked + 2}</span>
                     <div className="panel flat">
@@ -160,7 +163,7 @@ export function Diagnostic() {
                             const done = r && closedGaps.includes(id);
                             return (
                               <li key={id} className={r && !done ? "r" : ""}>
-                                <Mark state={r ? (done ? "solid" : "root") : "gap"} />
+                                <Mark state={r ? (done ? "solid" : saved.rootGaps.includes(id) ? "root" : "gap") : lvlOf(id)} />
                                 <span className="part" style={{ width: 20, height: 20, fontSize: 11 }}>{topicById(id).letter}</span>
                                 {name(id)}
                                 <span className="g">{grade(id)}</span>
@@ -173,9 +176,22 @@ export function Diagnostic() {
                   </li>
                 )}
                 <li className="step">
-                  <span className="num">{saved.asked + (saved.rootGaps.length ? 3 : 2)}</span>
+                  <span className="num">{saved.asked + (saved.chains.length ? 3 : 2)}</span>
                   <div className="panel flat">
-                    <p className="step-title">{t("fixFirst")}</p>
+                    {checked.length > 0 && (
+                      <>
+                        <p className="cap">{t("checkedTopics")}</p>
+                        <ul className="states">
+                          {checked.map(([id, l]) => (
+                            <li key={id}>
+                              <Mark state={l} />
+                              <span>{topicById(id).letter} {name(id)}</span>
+                              <span className="muted">{t(`lvl_${l}`)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                     <p className="small">{t("planText")}</p>
                     <div className="btns">
                       <button type="button" className="btn btn-primary" onClick={() => nav("/plan")}>{t("seePlan")}</button>
@@ -239,7 +255,8 @@ export function Diagnostic() {
   for (let p = step.parent; p; p = ds.parents[p] ?? null) path.unshift(p);
   const last = path.length - 1;
   const cur = topicById(step.topicId);
-  const untested = cur.prereqs.some((p) => !(p in ds.results));
+  const untested = cur.prereqs.some((p) => !(p in ds.ev));
+  const lvl = (id: string) => verdict(ds.ev[id] ?? []);
   const edges: Edge[] = path.slice(1).map((id, i) => ({ lo: id, hi: path[i], anim: i + 1 === last }));
   if (untested) edges.push({ lo: "__next", hi: step.topicId, dim: true });
   const prev = log[log.length - 1];
@@ -261,9 +278,9 @@ export function Diagnostic() {
                   <PartTag
                     key={id}
                     id={id}
-                    state={k === last ? "now" : "gap"}
+                    state={k === last ? "now" : lvl(id)}
                     className={`${k === last && k > 0 ? "enter" : ""}${k < last - 2 ? " old" : ""}`}
-                    sub={k === last ? `${grade(id)} · ${f("qn", { n: ds.asked + 1 })} · ${t("now")}` : `${grade(id)} · ${t("notyet")}`}
+                    sub={k === last ? `${grade(id)} · ${f("qn", { n: ds.asked + 1 })} · ${t("now")}` : `${grade(id)} · ${t(`lvl_${lvl(id)}`)}`}
                     style={rowVars(k, Math.max(0, last - 2))}
                   />
                 ))}
@@ -311,7 +328,8 @@ export function Diagnostic() {
                       </span>
                     </p>
                   )}
-                  {step.parent && (
+                  {step.nth > 1 && <p className="small">{step.nth === 3 ? t("why3") : ds.ev[step.topicId][0].ok ? t("why2ok") : t("why2bad")}</p>}
+                  {step.parent && step.nth === 1 && (
                     <p className="going">
                       <GoingDown />
                       <span>{t("diagGoingDown")}</span> <span className="part">{cur.letter}</span>
