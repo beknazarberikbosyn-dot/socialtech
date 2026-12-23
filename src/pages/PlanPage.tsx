@@ -50,6 +50,15 @@ export function PlanPage() {
     );
   }
 
+  if (!plan.days.length) {
+    const examToday = state.profile?.examDate === todayISO();
+    return <section className="sheet"><div className="wrap">
+      <h1>{examToday ? { ru: "Сегодня экзамен", kk: "Бүгін емтихан", en: "Exam day" }[lang]
+        : { ru: "Дата экзамена прошла", kk: "Емтихан күні өтті", en: "Exam date passed" }[lang]}</h1>
+      <Link className="btn btn-primary" to="/me">{{ ru: "Мои результаты", kk: "Нәтижелерім", en: "My results" }[lang]}</Link>
+      <Homework />
+    </div></section>;
+  }
   const today = plan.days[0];
   const open = today.items.filter((i) => !i.done);
   const first = open.find((i) => i.type !== "review") ?? open[0];
