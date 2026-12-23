@@ -109,7 +109,7 @@ export function Layout() {
       <SpriteDefs />
       <header className="top">
         <div className="wrap">
-          <NavLink to="/" className="mark" aria-label="Kópir">
+          <NavLink viewTransition to="/" className="mark" aria-label="Kópir">
             <Logo />
             Kópir
           </NavLink>
@@ -137,7 +137,7 @@ export function Layout() {
           <ol className="contents">
             {links.map(([to, label], i) => (
               <li key={to}>
-                <NavLink to={to}>
+                <NavLink viewTransition to={to}>
                   <span>{i + 1}</span>
                   {label}
                 </NavLink>

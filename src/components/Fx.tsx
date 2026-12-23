@@ -126,6 +126,8 @@ export function useTopicName() {
 }
 
 type PartTagProps = {
+  onHighlight?: (id?: string) => void;
+  onFocusTopic?: (id?: string) => void;
   id: string;
   state: PartState;
   sub: string;
@@ -138,7 +140,7 @@ type PartTagProps = {
 };
 
 /** A lettered kit part: letter circle, name, then mark + grade + state word. */
-export function PartTag({ id, state, sub, className = "", style, wire = true, onPick, label }: PartTagProps) {
+export function PartTag({ id, state, sub, className = "", style, wire = true, onPick, label, onHighlight, onFocusTopic }: PartTagProps) {
   const name = useTopicName();
   const cls = `pt ${state === "closed" ? "solid closed" : state}${onPick ? " pick" : ""} ${className}`.trim();
   const onKey = (e: KeyboardEvent) => {
@@ -150,6 +152,10 @@ export function PartTag({ id, state, sub, className = "", style, wire = true, on
   return (
     <div
       className={cls}
+      onPointerEnter={e => { if (e.pointerType === "mouse") onHighlight?.(id); }}
+      onPointerLeave={() => onHighlight?.()}
+      onFocus={() => onFocusTopic?.(id)}
+      onBlur={() => onFocusTopic?.()}
       style={style}
       data-id={wire ? id : undefined}
       role={onPick ? "button" : wire ? "listitem" : "presentation"}

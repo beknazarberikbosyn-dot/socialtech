@@ -111,15 +111,15 @@ export function Landing() {
               <Title />
               <p className="lead">{t("heroText")}</p>
               <div className="btns">
-                <Link to={startTo} className="btn btn-primary">
+                <Link viewTransition to={startTo} className="btn btn-primary">
                   {t("ctaDiag")} <span aria-hidden="true">→</span>
                 </Link>
-                <Link to={hasProfile ? "/plan" : "/start"} className="btn">
+                <Link viewTransition to={hasProfile ? "/plan" : "/start"} className="btn">
                   {t("ctaStart")}
                 </Link>
               </div>
               <p className="trust cap">
-                {t("heroTrust")} · {t("finalShort")} · <Link to="/teacher">{t("ctaTeacher")}</Link>
+                {t("heroTrust")} · {t("finalShort")} · <Link viewTransition to="/teacher">{t("ctaTeacher")}</Link>
               </p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export function Landing() {
                 <p className="cap">{t("noPhoto")}</p>
               </div>
               <div className="btns" style={{ marginTop: 20 }}>
-                <Link to={startTo} className="btn btn-primary">
+                <Link viewTransition to={startTo} className="btn btn-primary">
                   {t("ctaDiag")} <span aria-hidden="true">→</span>
                 </Link>
               </div>

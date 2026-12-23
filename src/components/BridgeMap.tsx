@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TOPICS, tr } from "../data/graph";
 import { gradeLabel, useT } from "../i18n";
 import type { Level } from "../lib/evidence";
@@ -16,6 +17,14 @@ type Props = {
 export function BridgeMap({ levels, rootGaps = [], highlight = [], onPick }: Props) {
   const { t, lang } = useT();
   const closed = useStore((s) => s.closedGaps);
+  const [focus, setFocus] = useState<string>();
+  const [hover, setHover] = useState<string>();
+  const active = hover ?? focus;
+  const related = new Set<string>();
+  for (const topic of TOPICS) {
+    if (topic.id === active) topic.prereqs.forEach(id => related.add(id));
+    if (active && topic.prereqs.includes(active)) related.add(topic.id);
+  }
   const hl = new Set(highlight);
 
   const stateOf = (id: string): PartState => {
@@ -50,6 +59,9 @@ export function BridgeMap({ levels, rootGaps = [], highlight = [], onPick }: Pro
             <PartTag
               key={tp.id}
               id={tp.id}
+              className={active === tp.id ? "chosen" : related.has(tp.id) ? "related" : ""}
+              onHighlight={onPick ? setHover : undefined}
+              onFocusTopic={onPick ? setFocus : undefined}
               state={st}
               sub={sub}
               style={cell}
