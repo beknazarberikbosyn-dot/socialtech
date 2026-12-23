@@ -1,3 +1,4 @@
+import { mistake } from "../lib/mistake";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { TOPICS, topicById, tr, type Task } from "../data/graph";
@@ -156,7 +157,10 @@ function Lesson({ topicId }: { topicId: string }) {
                     verdictActions={
                       <div className="btns">
                         {answered === false && (
-                          <button type="button" className="btn" onClick={retry}>{t("retry")}</button>
+                          <>
+                            {task.kind === "num" && <span role="status">{mistake(tr(task.text, lang), lastAnswer, task.answer)?.[lang]}</span>}
+                            <button type="button" className="btn" onClick={retry}>{t("retry")}</button>
+                          </>
                         )}
                         <button type="button" className="btn btn-primary" onClick={next}>{t("next")}</button>
                       </div>

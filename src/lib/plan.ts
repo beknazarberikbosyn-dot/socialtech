@@ -77,7 +77,8 @@ function closure(ids: string[]): Set<string> {
 export function buildPlan(state: PlanInput, today = isoDay(new Date())): Plan {
   const p = state.profile;
   const daysLeft = p?.examDate ? daysUntil(p.examDate, today) : null;
-  const horizon = daysLeft ? Math.min(MAX_HORIZON, daysLeft) : NO_DATE_HORIZON;
+  const horizon = daysLeft === null ? NO_DATE_HORIZON : Math.min(MAX_HORIZON, daysLeft);
+  if (horizon === 0) return { days: [], strategy: "full", daysLeft, finalFrom: null, topics: [], dropped: [], minutesNeeded: 0, minutesAvailable: 0 };
   const perDay = p?.minutesPerDay ?? DEFAULT_MINUTES;
   const target = p?.goal === "ent" ? p.targetScore : 25;
   const low = energyLevel(state) === "low";

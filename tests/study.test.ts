@@ -54,7 +54,9 @@ describe("plan depends on the exam date", () => {
   });
   it("works on the exam day and without a date", () => {
     expect(buildPlan(input({ exam: 1 }), TODAY).days).toHaveLength(1);
-    expect(buildPlan(input({ exam: 0 }), TODAY).days.length).toBeGreaterThan(0);
+    expect(buildPlan(input({ exam: 0 }), TODAY).days).toEqual([]);
+    expect(buildPlan(input({ exam: -1 }), TODAY).days).toEqual([]);
+    expect(buildPlan(input(), TODAY).days).toHaveLength(30);
     expect(buildPlan(input(), TODAY).daysLeft).toBeNull();
   });
 });

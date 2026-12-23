@@ -56,11 +56,15 @@ export async function POST(request: Request): Promise<Response> {
     const key = K.answers(cls.code, student.id);
     let saved: string[] = [];
     if (good.length) {
-      const [have] = await kv(["HLEN", key]);
-      if (Number(have) + good.length > MAX_ANSWERS) return fail(409, "too_many_answers");
-      // kv() throws if any command failed, so ids below are confirmed by the database
-      await kv(["HSET", key, ...good.flatMap((a) => [a.id, JSON.stringify(a)])], ["EXPIRE", key, TTL]);
-      saved = good.map((a) => a.id);
+      const unique = new Map(good.map(a => [a.id, a] as const));
+      saved = [...unique.keys()];
+      const [have, ...existing] = await kv(["HLEN", key], ...saved.map(id => ["HGET", key, id]));
+      const fresh = saved.filter((_, index) => existing[index] == null);
+      if (Number(have) + fresh.length > MAX_ANSWERS) return fail(409, "too_many_answers");
+      if (fresh.length) await kv(
+        ["HSET", key, ...fresh.flatMap(id => [id, JSON.stringify(unique.get(id))])],
+        ["EXPIRE", key, TTL]
+      );
     }
 
     const wb = body.wellbeing;
@@ -71,14 +75,21 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const ids = (await readStudents(cls.code)).map((s) => s.id);
-    const all = await readAnswers(cls.code, ids);
+    // Refresh the sender and any missing summaries. Never count departed students.
+    const summaryKey = (id: string) => K.answers(cls.code, id) + ":closed";
+    const counts = ids.length ? await kv(...ids.map(id => ["GET", summaryKey(id)])) : [];
+    const missing = ids.filter((id, i) => counts[i] == null || (id === student.id && saved.length > 0));
+    const rows = await readAnswers(cls.code, missing);
+    const updated = new Map(missing.map((id, i) => [id, Object.values(checksOf(rows[i])).filter(c => passed(c.control)).length] as const));
+    if (updated.size) await kv(...Array.from(updated, ([id, n]) => ["SET", summaryKey(id), n, "EX", 300]));
+    const classClosed = ids.reduce((sum, id, i) => sum + (updated.get(id) ?? Number(counts[i])), 0);
     return Response.json(
       {
         saved,
         rejected,
         className: cls.name,
         assignments: assignments.filter((a) => !a.students || a.students.includes(student.id)).map((a) => ({ ...a, students: null })),
-        classClosed: all.reduce((n, a) => n + Object.values(checksOf(a)).filter((c) => passed(c.control)).length, 0),
+        classClosed,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

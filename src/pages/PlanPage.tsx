@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { topicById } from "../data/graph";
+import { genTask } from "../data/gen";
+import { topicById, tr } from "../data/graph";
 import { localeOf, useT } from "../i18n";
 import { buildPlan, type PlanDay, type PlanItem } from "../lib/plan";
 import { todayISO, useStore } from "../lib/store";
@@ -50,6 +51,15 @@ export function PlanPage() {
     );
   }
 
+  if (!plan.days.length) {
+    const examToday = state.profile?.examDate === todayISO();
+    return <section className="sheet"><div className="wrap">
+      <h1>{examToday ? { ru: "Сегодня экзамен", kk: "Бүгін емтихан", en: "Exam day" }[lang]
+        : { ru: "Дата экзамена прошла", kk: "Емтихан күні өтті", en: "Exam date passed" }[lang]}</h1>
+      <Link className="btn btn-primary" to="/me">{{ ru: "Мои результаты", kk: "Нәтижелерім", en: "My results" }[lang]}</Link>
+      <Homework />
+    </div></section>;
+  }
   const today = plan.days[0];
   const open = today.items.filter((i) => !i.done);
   const first = open.find((i) => i.type !== "review") ?? open[0];
@@ -61,6 +71,29 @@ export function PlanPage() {
   const short = (d: string) => day(d, { day: "numeric", month: "short" });
   const hours = (min: number) => f("hours", { n: (min / 60).toFixed(min < 600 ? 1 : 0).replace(".", lang === "en" ? "." : ",") });
   const icon = (it: PlanItem) => (it.type === "learn" ? "pencil" : it.type === "review" ? "review" : "sheet");
+  function downloadWeek() {
+    const key: string[] = [];
+    let index = 0;
+    const pages = near.map(d => {
+      const items = d.items.filter(item => !item.done).map(item => {
+        index++;
+        const seed = (Number(d.date.replace(/-/g,""))*31 + index) % 1000000;
+        const task = genTask(item.topicId, 0, seed);
+        const options = task.choices?.map((s,j)=>(j+1)+") "+s).join("   ") ?? "";
+        key.push(index+". "+tr(task.explanation,lang));
+        return [index+". "+name(item.topicId)+" · "+item.minutes+" min",tr(task.text,lang),options,
+          "→ "+tr(task.hints[0],lang)].filter(Boolean).join("\n");
+      });
+      return [d.date,...items].join("\n\n");
+    });
+    const answerTitle = {ru:"Разбор",kk:"Талдау",en:"Solutions"}[lang];
+    const file = new Blob(["Kópir · "+today.date+"\n\n",pages.join("\n\n"),"\n\n"+answerTitle+"\n",key.join("\n")],{type:"text/plain;charset=utf-8"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "Kopir-"+today.date+".txt";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
   const kit: Record<string, number> = {};
   near.forEach((d) => d.items.forEach((it) => it.type === "learn" && !it.done && (kit[it.topicId] = (kit[it.topicId] ?? 0) + 1)));
 
@@ -134,6 +167,9 @@ export function PlanPage() {
           <div className="page-r">
             <div className="kitlist">
               <p className="cap">{t("kit")}</p>
+              {near.some(d=>d.items.some(i=>!i.done)) && <button className="btn" type="button" onClick={downloadWeek}>
+                {{ru:"Дополнительная практика на неделю · TXT",kk:"Апталық қосымша жаттығу · TXT",en:"Extra weekly practice · TXT"}[lang]}
+              </button>}
               <ul>
                 {Object.entries(kit).map(([id, n]) => (
                   <li key={id}>
