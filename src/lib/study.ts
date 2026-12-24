@@ -71,3 +71,12 @@ export function afterCheck(h: TopicHistory, passed: boolean, today: string): Top
 
 export const CHECK_TASKS = [0, 0, 0, 1] as const;
 export const CHECK_PASS = 3;
+
+/** A later retest belongs to the current cycle only after its control. */
+export function retention(checks: import("./classroom").Checks) {
+  const { control, delayed } = checks;
+  if (!control || control.total !== CHECK_TASKS.length) return "unverified";
+  if (control.right < CHECK_PASS) return "practice";
+  if (!delayed || delayed.total !== CHECK_TASKS.length || delayed.at <= control.at) return "waiting";
+  return delayed.right >= CHECK_PASS ? "retained" : "practice";
+}

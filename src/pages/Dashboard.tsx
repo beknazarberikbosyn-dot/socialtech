@@ -4,9 +4,9 @@ import { errKey, localeOf, useT } from "../i18n";
 import { checksOf, type Score } from "../lib/classroom";
 import { masteryPct } from "../lib/mastery";
 import { daysUntil } from "../lib/plan";
-import { resetAll, useLevels, useStore } from "../lib/store";
+import { todayISO, resetAll, useLevels, useStore } from "../lib/store";
 import { ApiError, leaveClass } from "../lib/sync";
-import { stepOf } from "../lib/study";
+import { retention, stepOf, isDue } from "../lib/study";
 import { ClassPanel, Homework } from "../components/ClassPanel";
 import { WellbeingCheck } from "../components/WellbeingCheck";
 import { Mark, useTopicName, type PartState } from "../components/Fx";
@@ -52,7 +52,9 @@ export function Dashboard() {
     .filter((h) => h.nextReviewAt)
     .sort((a, b) => a.nextReviewAt!.localeCompare(b.nextReviewAt!))[0];
   const locale = localeOf(lang);
-  const checks = Object.entries(checksOf(s.answers)).filter(([, c]) => c.control);
+  const results = checksOf(s.answers);
+  const retained = rootsClosed.filter(id => retention(results[id] ?? {}) === "retained");
+  const checks = Object.entries(results).filter(([, c]) => c.control);
   const score = (x?: Score) => (x ? `${x.right}/${x.total}` : "—");
   const stateOf = (id: string): PartState => {
     if (roots.includes(id) && !s.closedGaps.includes(id)) return "root";
@@ -121,6 +123,35 @@ export function Dashboard() {
             </div>
           </div>
           <div className="page-r">
+            {roots.length > 0 && (
+              <section className="panel flat">
+                <h2 className="step-title">
+                  {{ru:"Корневые темы, подтверждённые повторно",kk:"Қайта расталған негізгі тақырыптар",en:"Root topics confirmed on retest"}[lang]}
+                  {" "}{retained.length}/{roots.length}
+                </h2>
+                <p className="small">
+                  {{ru:"Нужны две проверки без подсказок, по 3 из 4 или лучше. Это не прогноз балла ЕНТ.",kk:"Екі тексерістің әрқайсысында көмексіз кемінде 4-тен 3 дұрыс жауап қажет. Бұл ҰБТ болжамы емес.",en:"Both checks require at least 3/4 without hints. This is not an exam prediction."}[lang]}
+                </p>
+                <ul>
+                  {roots.map(id => {
+                    const h = s.history[id];
+                    const step = stepOf(h);
+                    const test = step === "control" || (step === "delayed" && isDue(h, todayISO()));
+                    const later = step === "delayed" && !test;
+                    return (
+                      <li key={id}>
+                        {name(id)} · {retained.includes(id)
+                          ? {ru:"Подтверждено",kk:"Расталды",en:"Confirmed"}[lang]
+                          : later ? `${t("chDelayed")} · ${h.nextReviewAt}`
+                          : <Link to={test ? `/check/${id}` : `/practice/${id}`}>
+                              {test ? t(step === "control" ? "chControl" : "chDelayed") : t("practice")}
+                            </Link>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             <p className="cap">{t("progress")}</p>
             {tested.length === 0 ? (
               <p className="muted">{t("needDiag")}</p>
