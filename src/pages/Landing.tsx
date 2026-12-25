@@ -12,6 +12,12 @@ function HeroAssembly() {
   return (
     <svg viewBox="0 0 460 330" role="img" aria-labelledby="fig1t">
       <title id="fig1t">{t("fig1alt")}</title>
+      <g aria-hidden="true">
+        <circle cx="332" cy="154" r="117" fill="var(--yellow)" />
+        <path d="M211 265V137a121 121 0 0 1 242 0v128" fill="none" stroke="var(--ink)" strokeDasharray="4 5" />
+        <path d="M299 49l6 14 14 6-14 6-6 14-6-14-14-6 14-6Z" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
+        <path d="M24 307H439M24 314H439" stroke="var(--ink)" />
+      </g>
       <g fontFamily="M PLUS 1p, sans-serif" fontWeight="700">
         <g transform="translate(22 30)">
           <path d="M0 0 H196 L208 12 V58 H0 Z" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />

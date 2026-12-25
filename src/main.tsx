@@ -5,6 +5,7 @@ import { App } from "./App";
 import { getState } from "./lib/store";
 import "./styles.css";
 import "./motion.css";
+import "./identity.css";
 
 document.documentElement.lang = getState().lang;
 
