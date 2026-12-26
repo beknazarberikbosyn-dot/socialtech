@@ -1,3 +1,4 @@
+import { Transfer } from "../components/Transfer";
 import { mistake } from "../lib/mistake";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -166,6 +167,7 @@ function Lesson({ topicId }: { topicId: string }) {
                       </div>
                     }
                   />
+                  {answered === true && <Transfer key={task.id} source={task} />}
                 </div>
               </li>
               <li className="step">
